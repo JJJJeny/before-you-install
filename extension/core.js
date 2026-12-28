@@ -110,6 +110,10 @@
   const JOINED = { claudecode: 'Claude Code', claudecli: 'Claude Code', codexcli: 'Codex', openaicodex: 'Codex', geminicli: 'Gemini CLI', grokbuild: 'Grok Build', copilotcli: 'GitHub Copilot', githubcopilot: 'GitHub Copilot', antigravity: 'Antigravity', opencodecli: 'OpenCode', homebrew: 'Homebrew', homebrews: 'Homebrew', brewmacos: 'Homebrew', brewinstall: 'Homebrew' };
   // One letter away, but words of their own: codecli.com isn't posing as Codex.
   const REAL_WORDS = ['homebred', 'codecli', 'clause', 'claud'];
+  // Real sites that carry a listed name but aren't where the tool is installed from: the makers' other addresses,
+  // then unrelated ones. They get no warning and no green answer either.
+  const NOT_POSING = ['gemini.google.com', 'gemini.google', 'githubcopilot.com', 'copilot.github.com', 'ollama.ai', 'cursor.sh', 'gemini.com', 'codex.wordpress.org', 'homebrewtalk.com'];
+  const known = host => NOT_POSING.some(d => host === d || host.endsWith('.' + d));
   const oneOff = (a, b) => {
     if (a === b || Math.abs(a.length - b.length) > 1) return a === b;
     let i = 0, j = 0;
@@ -230,6 +234,7 @@
     }
     const p = LIST.find(p => owns(p, u));
     if (p) return give(p, p.users?.test(u.host + u.pathname) ? 'shared' : u.protocol === 'https:' ? 'site' : 'unlisted');
+    if (known(u.host)) return give(null, 'unlisted');
     const q = LIST.find(p => !p.skip?.test(u.host + u.pathname) && (p.common ? reads(typed, p) : named(typed, p))) || LIST.find(p => misspelt(typed.split(':')[0], p));
     return give(q || null, q ? 'lookalike' : 'unlisted');
   }
