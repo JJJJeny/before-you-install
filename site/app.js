@@ -12,9 +12,16 @@ const mount=(host,node)=>{const s=host.shadowRoot||host.attachShadow({mode:'open
 mount($('pic'),BYIPanel.build(BYI.look('curl -fsSL https://claude-code-macos.com/install.sh | bash',{os:'mac'}),copy,null,'pasted'));$('pic').style.cssText='border-radius:12px;overflow:hidden;box-shadow:0 8px 30px rgba(20,15,0,.26)';
 $('date').textContent=BYI.CHECKED;
 // One row per tool: its official source, and where we checked that it is really theirs.
-const first=t=>t.match(/\[([^\]]+)\]\((https:\/\/(?:[^()\s]|\([^()\s]*\))+)\)/),out=(t,u,p)=>{const a=link(t,u);a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label',t+' for '+p.name);return a};
+const first=t=>t.match(/\[([^\]]+)\]\((https:\/\/(?:[^()\s]|\([^()\s]*\))+)\)/),out=(t,u,p)=>{const a=link(t,u);a.target='_blank';a.rel='noopener noreferrer';if(p)a.setAttribute('aria-label',t+' for '+p.name);return a};
+const rich=t=>{const d=el('dd');let i=0;for(const m of t.matchAll(/\[([^\]]+)\]\((https:\/\/(?:[^()\s]|\([^()\s]*\))+)\)/g)){d.append(t.slice(i,m.index),out(m[1],m[2]));i=m.index+m[0].length}d.append(t.slice(i));return d};
+const rowId=p=>'tool-'+p.name.toLowerCase().replace(/\W+/g,'-'),outside=u=>/wikipedia\.org/.test(u[2])?'Wikipedia':u[1];
 for(const p of BYI.LIST){const tr=el('tr'),h=el('th',p.name),by=el('td','','by'),src=/https?:/.test(p.cmds[0])?p.cmds[0].match(/https?:\/\/([^\s"')|]+)/)[1]:p.pkg+' on npm',[site,git,other]=PROOF[p.name].map(first);h.scope='row';
-by.append(out('Guide',p.guide,p),out('Website',site[2],p),out('GitHub',git[2],p),out(/wikipedia\.org/.test(other[2])?'Wikipedia':other[1],other[2],p));const at=el('td',src,'src');if(p.name==='Cursor')at.append(el('small','Cursor’s site now gives the Grok Build command.'));tr.append(h,at,by);$('list').append(tr)}
+by.append(out('Guide',p.guide,p),out('Website',site[2],p),out('GitHub',git[2],p),out(outside(other).replace('Python’s packaging guide','Python'),other[2],p));const at=el('td',src,'src');if(p.name==='Cursor')at.append(el('small','Cursor’s site now gives the Grok Build command.'));tr.append(h,at,by);
+const more=el('tr','','proof'),cell=el('td'),l=el('dl');more.hidden=true;cell.colSpan=3;PROOF[p.name].forEach((t,i)=>l.append(el('dt',['Their website','Their GitHub','Outside source'][i]),rich(t)));const back=link('Back to your answer','#check');cell.append(l,back);more.append(cell);tr.id=rowId(p);tr.tabIndex=-1;$('list').append(tr,more)}
+// "See how we checked" in an answer opens that tool's row.
+const show=()=>{const t=/^#tool-/.test(location.hash)&&$(location.hash.slice(1));for(const m of document.querySelectorAll('.proof')){const on=m.previousSibling===t;m.hidden=!on;m.previousSibling.classList.toggle('on',on)}if(t){t.focus({preventScroll:true});t.scrollIntoView({block:'center'})}};addEventListener('hashchange',show);show();
+// The reason to believe an answer: pages we don't run.
+const why=p=>{const [site,git,other]=PROOF[p.name].map(first),d=el('div','','why'),q=el('p');q.append('The official command comes from ',out(p.by+'’s guide',p.guide),'. We checked it against their ',out('website',site[2]),', their ',out('GitHub',git[2]),' and ',out(outside(other),other[2]),'. ');const go=link('See how we checked','#'+rowId(p));go.onclick=()=>{if(location.hash===go.hash)show()};q.append(go);d.append(el('b','How do we know?'),q);return d};
 // Your answer takes the place of the example picture.
 const ans=n=>{const h=el('div');$('ans').replaceChildren(...(n?[h]:[]));if(n)mount(h,n);$('out').hidden=!n;$('demo').hidden=!!n};
 const WARN=['different','danger','lookalike'];
@@ -51,7 +58,9 @@ const r=BYI.look(c,{os});
 if(!r&&how==='type'){reset();later=setTimeout(()=>check('pause'),1200);return}
 last=c;$('more').replaceChildren();$('rate').hidden=true;
 if(r){const take=t=>copy(t).then(done=>{if(done&&WARN.includes(r.kind))once('helped',r.product?.name||'');return done});
-ans(BYIPanel.build(r,r.kind==='danger'?null:take,null,'pasted'));if(['unknown','unlisted','danger'].includes(r.kind))tools();if(WARN.includes(r.kind))$('more').append(link('Already ran it? Do this now','#ran','after'));ask();
+const box=BYIPanel.build(r,r.kind==='danger'?null:take,null,'pasted'),sure=r.product&&PROOF[r.product.name]&&!['addon','unknown'].includes(r.kind),a=box.querySelector('.a');
+if(sure&&a){[...a.children].find(x=>x.tagName==='A'&&/^Open /.test(x.textContent))?.remove();if(r.command&&!box.querySelector('.c'))a.before(el('p',r.command,'c'))}
+ans(box);if(sure)$('more').append(why(r.product));if(['unknown','unlisted','danger'].includes(r.kind))tools();if(WARN.includes(r.kind))$('more').append(link('Already ran it? Do this now','#ran','after'));ask();
 if(how==='type')later=setTimeout(()=>count(c,r),2000);else count(c,r)}
 else{const install=/https?:\/\/|\b(npm|npx|pnpm|yarn|pip3?|pipx|uvx?|bunx?|brew|winget|choco|scoop|cargo|docker|claude mcp|install)\b/i.test(c),what=c.replace(/^\s*(sudo\s+)?\S+/,''),p=install&&BYI.LIST.find(p=>new RegExp('\\s'+p.name+'(@\\S+)?(\\s|$)','i').test(what));
 const word=/^[\w.-]+( [\w.-]+)?$/.test(c)&&!/^(sudo|rm|chmod|cd|git|curl|wget|sh|bash|python3?|node)\b/i.test(c);

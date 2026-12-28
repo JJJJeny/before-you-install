@@ -1,6 +1,6 @@
 // Compares a copied command with the official ones. Runs locally: no network, no AI.
 (root => {
-  const CHECKED = 'December 26–27, 2026';
+  const CHECKED = 'December 26–28, 2026';
   // Every command below was copied from the maker's own guide, website or GitHub on those dates.
   // own: the maker's domains. An address there that isn't listed is "right site, wrong address", never "not official".
   // base: not an AI tool, but AI tools often ask for it.

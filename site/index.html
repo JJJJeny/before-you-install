@@ -60,6 +60,7 @@ textarea{width:100%;font:500 16px/1.5 "Overpass Mono",monospace;padding:13px 14p
 .btn:hover{opacity:.86}.btn:disabled{opacity:.6;cursor:default}
 .line{min-height:44px;padding:8px 16px;font-size:16px;border:1.5px solid currentColor;background:none;color:inherit}.line:hover{background:rgba(127,120,100,.16)}
 #more,.rate{margin-inline:18px;padding-block:16px;border-top:1px solid var(--line)}#more:empty{display:none}#more p{margin:0 0 10px;font-weight:700}
+.why p{font-weight:500!important;margin:2px 0 0!important}.why p a:last-child{font-weight:700;white-space:nowrap}.why+.after{margin-top:14px}
 .after{font-weight:700}*+.after{display:inline-block;margin-top:16px}
 .pick{display:flex;flex-wrap:wrap;gap:8px}
 .rate{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -73,7 +74,8 @@ textarea{width:100%;font:500 16px/1.5 "Overpass Mono",monospace;padding:13px 14p
 table{width:100%;border-collapse:collapse;margin-top:28px;font-size:17px}
 th{text-align:left;font-weight:700;padding:13px 20px 13px 0;vertical-align:baseline}thead th{font-size:16px;font-weight:500;color:var(--mute);padding-block:0 10px}
 td{padding:13px 20px 13px 0;vertical-align:baseline;overflow-wrap:anywhere}td:last-child,th:last-child{padding-right:0}
-tbody tr{border-top:1px solid var(--line)}tbody tr:last-child{border-bottom:1px solid var(--line)}tbody tr:hover{background:var(--soft)}
+tbody tr{border-top:1px solid var(--line)}tbody{border-bottom:1px solid var(--line)}tbody tr:hover{background:var(--soft)}
+tr.on,tr.on+.proof{background:light-dark(#fff3c0,#3a3420)!important}tr[tabindex]:focus{outline:0}tr.on+.proof{border-top:0}tr.on>:first-child,.proof td{padding-left:14px!important}.proof dl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 16px;margin:0 0 12px}.proof dt{color:var(--mute)}.proof dd{margin:0;max-width:66ch}.proof td>a{font-weight:700}
 td.src{font:500 16px/1.5 "Overpass Mono",monospace}
 td.src small{display:block;font:500 16px/1.4 Overpass,Arial,sans-serif;color:var(--mute)}.pick .rest{display:none}
 td.by a{margin-right:18px;white-space:nowrap;display:inline-block;padding-block:3px}td.by a:last-child{margin-right:0}
@@ -90,7 +92,7 @@ footer{padding-block:28px 44px;border-top:1px solid var(--line)}footer p{margin:
 .hero{grid-template-columns:20px minmax(0,1fr) 20px;grid-template-rows:auto 44px auto}.hero::before{grid-area:1/1/3/-1}.lead{grid-area:1/2;padding-block:32px 24px}.slot{grid-area:2/2/4/3;padding:0}
 .lead>p{margin-bottom:20px}#cmd{font-size:16px;padding:19px 18px;min-height:64px}#cmd:not(:placeholder-shown){padding-right:56px}#x{top:10px;right:6px}
 .steps li{display:block}.fig{height:auto;min-height:0;padding-block:18px 6px;margin-bottom:0;font-size:16px;border-bottom:0}.pick:not(.all) button:nth-child(n+6):not(.rest){display:none}.pick:not(.all) .rest{display:inline-flex}.split,.two{grid-template-columns:1fr}
-thead{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}table,tbody,tr,th,td{display:block}tr{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;align-items:center;padding-block:4px 12px}th,td,td:last-child{padding:0}td.src{color:var(--mute);grid-area:2/1/3/3}td.by a{padding-block:9px;margin:0}td.by a:not(:first-child){display:none}
+thead{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}table,tbody,tr,th,td{display:block}tr{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;align-items:center;padding-block:4px 12px}th,td,td:last-child{padding:0}td.src{color:var(--mute);grid-area:2/1/3/3}td.by a{padding-block:9px;margin:0}td.by a:not(:first-child){display:none}tr.on,.proof{padding-inline:14px;margin-inline:-14px}tr.on>:first-child,.proof td{padding-left:0!important}.proof:not([hidden]){display:block}.proof dl{grid-template-columns:1fr;gap:0}.proof dd{margin-bottom:10px}
 .reps{column-gap:20px}}
 </style></head><body>
 <div class="top"><div class="w"><b><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#ffce00"/><path d="M8 17l5.5 5.5L24 10.500" fill="none" stroke="#1b1b1b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>Before You Install</b><a href="#how">How it works</a><a href="#covered">Tools it knows</a><a href="#ran">Already ran it?</a><a href="#privacy">Privacy</a></div></div>
