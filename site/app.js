@@ -38,6 +38,8 @@ $('send').disabled=false};
 $('again').onclick=()=>{$('thanks').hidden=true;$('note').hidden=false;$('say').focus()};
 fetch(STATS_URL).then(x=>x.json()).then(total).catch(()=>{})}
 $('n').textContent=BYI.LIST.length;
+$('fakes').textContent=new Set(BYI.REPORTS.flatMap(r=>Object.values(r.fakes).join(' ').split(' '))).size;
+$('reports').append('The reports: ',...BYI.REPORTS.flatMap((r,i)=>{const a=link(r.by+', '+r.date,r.url);a.target='_blank';a.rel='noopener noreferrer';return i?['; ',a]:[a]}),'.');
 const check=()=>{const c=$('cmd').value.trim();$('more').replaceChildren();if(!c){note('Paste a command first, then press Check it.');$('cmd').focus();return}
 const r=BYI.look(c,{os});$('rate').hidden=true;if(r){const take=t=>copy(t).then(done=>{if(done&&WARN.includes(r.kind))once('helped',r.product?.name||'');return done});
 ans(BYIPanel.build(r,r.kind==='danger'?null:take,null,'pasted'));if(WARN.includes(r.kind))$('more').replaceChildren(link('Already ran it? Do this now','#ran'));ask();if(['unknown','unlisted'].includes(r.kind))known();count(c,r)}

@@ -98,6 +98,42 @@
     }
     return out;
   };
+  // Addresses that a security report names as fake install pages or as part of the same attack. Copied from each report.
+  // Left out: addresses a report only suspects, and real websites that were broken into. The key is the tool the page
+  // pretended to offer, or '' if it isn't on the list above. Attackers change addresses often, so this is never complete.
+  const REPORTS = [
+    { by: 'Push Security', date: 'December 2026', url: 'https://pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning', fakes: {
+      'Claude Code': 'claude-setup.com use-code.com setup-code.com code-setup.com code-installer.com claude-install.com claudecode.us.org claudecode.us.com claudecode.gr.com claubecode.co.com',
+      'Codex': 'codex-console.com codexcli.us.com codexcli.net',
+      'Gemini CLI': 'use-gemini.com gemini-console.com geminicli.co.com',
+      'OpenCode': 'install-opencode.com opencode.co.com',
+      'Ollama': 'ollama.co.com ollama-setup.com ollama.gr.com ollama.eu.com',
+      '': 'install-qwen.com qwencode.co.com clawd-setup.com openclaw-setup.net open-claw.co.com openclow.co.com setup-hermes.com hermesagent-labs.com chocolatey.net chocolatey.co.com nodejs-setup.com nodejs.co.com cyberduck.info cyber-duck.co.com joplin-desktop.app joplinapp.co.com electrum-app.com us-electrum.com' } },
+    { by: 'Island', date: 'November 2026', url: 'https://www.island.io/blog/typoprompting-from-ai-typos-to-malware', fakes: {
+      'Claude Code': 'cloude.ai clsude.ai caude.ai cluade.ai claudie.ai ckaude.ai maccl0ude.com anthropiv.com',
+      '': 'chatlgpt.com chatgpy.com chtgpt.com chstgpt.com opnai.com copiot.com giemini.com griok.com' } },
+    { by: 'Push Security', date: 'October 2026', url: 'https://pushsecurity.com/blog/adception-malvertising-another-search-engines-search-results', fakes: {
+      'Claude Code': 'claude-desk-code.com too.clawddddd.com cli-desktop.com ksmgakajgpsals.pages.dev rapid-craft567.com fine-byte2.com fairpoint29.com turbowave45.com' } },
+    { by: 'Straiker', date: 'May 2026', url: 'https://www.straiker.ai/blog/acr-stealer-claude-code-impersonation-campaign', fakes: {
+      'Claude Code': 'ravishingtattle.com strangerwrought.com claudedesktop-apps.squarespace.com claude-tool.squarespace.com claude-code-macos.framer.ai claudemac.netlify.app clavdiydetka.com cludymians.com claude-code-docs-dyfzzjpuw.edgeone.app claude-code-docs-page.duckdns.org claudiyoketka.com claudare.it.com myclaude.it.com vdasfrae.it.com claude-deployer.github.io claude-code-macos.github.io claude-pro.com' } },
+    { by: 'SANS Internet Storm Center', date: 'May 2026', url: 'https://isc.sans.edu/diary/32942', fakes: { 'Homebrew': 'sites.google.com/view/brewpage' } },
+    { by: 'Bitdefender', date: 'March 2026', url: 'https://www.bitdefender.com/en-us/blog/labs/fake-claude-code-google-ads-malware', fakes: {
+      'Claude Code': 'claude-code-cmd.squarespace.com download.active-version.com' } },
+    { by: 'Push Security', date: 'March 2026', url: 'https://pushsecurity.com/blog/installfix', fakes: {
+      'Claude Code': 'claud-code.pages.dev claulastver.squarespace.com claudecode-developers.squarespace.com hgjbulk.pages.dev jhgyuifyfiguohi.pages.dev claude-code-install.squarespace.com claude-code-docs-site.pages.dev cladueall.pages.dev claude-code-docs-dvlr2jpuuw.edgeone.app myclauda.it.com vdsafsaf.it.com asdasdasdadsvvvvv.pages.dev nnnnnnnnnnnnnnnnnnnnn.pages.dev claude-code-macos.com claude-code-update.squarespace.com claudecodeupdate.squarespace.com claude.update-version.com',
+      '': 'notebooklm-version-upd.squarespace.com notklmalans.pages.dev' } },
+    { by: 'Hunt.io', date: 'February 2026', url: 'https://hunt.io/blog/fake-homebrew-clickfix-cuckoo-stealer-macos', fakes: {
+      'Homebrew': 'homabrews.org brewsh.cx braw.sh brew.lat brew.pages.dev brrewsh.org brewshh.org brewmacos.com' } },
+    { by: 'BleepingComputer', date: 'January 2025', url: 'https://www.bleepingcomputer.com/news/security/fake-homebrew-google-ads-target-mac-users-with-malware/', fakes: { 'Homebrew': 'brewe.sh' } }
+  ];
+  const FAKES = new Map(REPORTS.flatMap(rep => Object.entries(rep.fakes).flatMap(([tool, list]) => list.split(' ').map(a => [a, { rep, p: LIST.find(p => p.name === tool) || null }]))));
+  // Finds the address itself, any address under it (raw.brewsh.cx), or one page on a shared site.
+  const reported = u => {
+    const h = u.hostname.replace(/\.$/, '').split('.'), page = h.join('.') + u.pathname.toLowerCase().replace(/\/+$/, '');
+    for (const [a, f] of FAKES) if (a.includes('/') && (page === a || page.startsWith(a + '/'))) return f;
+    for (let i = 0; i < h.length - 1; i++) { const f = FAKES.get(h.slice(i).join('.')); if (f) return f; }
+    return null;
+  };
   const has = (text, p) => p.words.some(w => new RegExp('(^|[^a-z])' + w + '([^a-z]|$)', 'i').test(text));
   const owns = (p, u) => p.own?.some(d => u.host === d || u.host.endsWith('.' + d));
   // Swaps look-alike letters for the ones they imitate, so c1aude and Cyrillic claude both read as claude.
@@ -186,6 +222,9 @@
     const mcp = /\bclaude\s+mcp\s+add\b/i.test(text) && got.length > 0;
     if (!((runs || later) && got.length) && !mcp && !pkg) return null;
 
+    const fake = got.map(reported).find(Boolean);
+    if (fake) return fake.p ? give(fake.p, { kind: 'different', pasted, report: fake.rep }) : { ...base, kind: 'different', pasted, report: fake.rep };
+
     const official = got.length && LIST.find(p => { const ok = p.cmds.flatMap(urls).map(u => u.host + u.pathname); return got.every(u => ok.includes(u.host + u.pathname.replace(/\/\d+\.\d+\.\d+(?=\/)/, ''))); });
     if (official) return give(official, { kind: 'changed', pasted });
     if (pkg && !got.length) {
@@ -226,6 +265,8 @@
     try { u = new URL(/^https?:/i.test(s) ? s : 'https://' + s); } catch { return null; }
     const typed = s.replace(/^https?:\/\//i, '').split(/[\/?#]/)[0], first = u.pathname.split('/')[1].toLowerCase();
     const give = (p, kind) => ({ kind, link: true, inside: [], text: s, pasted: typed, official: p?.own[0] || '', product: p, command: '' });
+    const fake = reported(u);
+    if (fake) return { ...give(fake.p, 'lookalike'), report: fake.rep };
     if (u.host === 'github.com') {
       const p = LIST.find(p => p.org?.toLowerCase() === first || p.pages?.test(u.host + u.pathname));
       if (p) return give(p, 'site');
@@ -260,6 +301,7 @@
 
   // Shared wording, so the extension and the website always say the same thing.
   function say(r) {
+    if (r.report) return { tone: 'stop', head: 'Reported as fake', line: `A ${r.report.by} report from ${r.report.date} names this address. Don’t run or install anything from it.` };
     const n = r.product?.name, note = r.product?.note ? ' ' + r.product.note : '';
     return {
       official: { tone: 'ok', head: `This is the official ${n} command`, line: `It matches ${r.product?.by}’s own instructions word for word.${r.also ? ` ${r.also} now installs this way too.` : ''}` },
@@ -277,5 +319,5 @@
       unknown: { tone: 'ask', head: 'We don’t know this one', line: r.mirror ? `It installs ${n}, but downloads it from ${r.pasted}.` : n ? `This page mentions ${n}, but the command downloads from ${r.pasted}.` : `It downloads from ${r.pasted} and runs right away.` }
     }[r.kind];
   }
-  root.BYI = { compare, link, look, say, LIST, CHECKED };
+  root.BYI = { compare, link, look, say, LIST, REPORTS, CHECKED };
 })(globalThis);
