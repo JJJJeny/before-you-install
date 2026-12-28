@@ -14,7 +14,7 @@ $('date').textContent=BYI.CHECKED;
 // One row per tool: its official source, and where we checked that it is really theirs.
 const first=t=>t.match(/\[([^\]]+)\]\((https:\/\/(?:[^()\s]|\([^()\s]*\))+)\)/),out=(t,u,p)=>{const a=link(t,u);a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label',t+' for '+p.name);return a};
 for(const p of BYI.LIST){const tr=el('tr'),h=el('th',p.name),by=el('td','','by'),src=/https?:/.test(p.cmds[0])?p.cmds[0].match(/https?:\/\/([^\s"')|]+)/)[1]:p.pkg+' on npm',[site,git,other]=PROOF[p.name].map(first);h.scope='row';
-by.append(out('Guide',p.guide,p),out('Website',site[2],p),out('GitHub',git[2],p),out(/wikipedia\.org/.test(other[2])?'Wikipedia':other[1],other[2],p));tr.append(h,el('td',src,'src'),by);$('list').append(tr)}
+by.append(out('Guide',p.guide,p),out('Website',site[2],p),out('GitHub',git[2],p),out(/wikipedia\.org/.test(other[2])?'Wikipedia':other[1],other[2],p));const at=el('td',src,'src');if(p.name==='Cursor')at.append(el('small','Cursor’s site now gives the Grok Build command.'));tr.append(h,at,by);$('list').append(tr)}
 // Your answer takes the place of the example picture.
 const ans=n=>{const h=el('div');$('ans').replaceChildren(...(n?[h]:[]));if(n)mount(h,n);$('out').hidden=!n;$('demo').hidden=!!n};
 const WARN=['different','danger','lookalike'];
@@ -41,7 +41,7 @@ $('fakes').textContent=new Set(BYI.REPORTS.flatMap(r=>Object.values(r.fakes).joi
 $('reports').append(...BYI.REPORTS.map(r=>{const li=el('li'),a=link(r.by,r.url);a.target='_blank';a.rel='noopener noreferrer';li.append(a,' ',el('span',r.date));return li}));
 const box=$('cmd'),touch=matchMedia('(pointer:coarse)').matches;
 let last='',timer,later;
-const tools=()=>{const d=el('div','','pick');for(const p of BYI.LIST){const b=el('button',p.name,'line');b.type='button';b.onclick=()=>{box.value=p.name;check('pick');box.focus({preventScroll:true})};d.append(b)}$('more').replaceChildren(el('p','What did you want to install?'),d)};
+const tools=()=>{const d=el('div','','pick');for(const p of BYI.LIST){const b=el('button',p.name,'line');b.type='button';b.onclick=()=>{box.value=p.name;check('pick');box.focus({preventScroll:true})};d.append(b)}const m=el('button','More tools','line rest');m.type='button';m.onclick=()=>{d.classList.add('all');d.children[5].focus()};d.append(m);$('more').replaceChildren(el('p','What did you want to install?'),d)};
 // Browsers without field-sizing need the height set by hand.
 const fit=()=>{$('x').hidden=!box.value;if(!CSS.supports('field-sizing','content')){box.style.height='';box.style.height=box.scrollHeight+'px'}};
 const reset=()=>{last='';ans();$('more').replaceChildren();$('rate').hidden=true};
