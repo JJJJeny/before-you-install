@@ -1,6 +1,6 @@
 // Compares a copied command with the official ones. Runs locally: no network, no AI.
 (root => {
-  const CHECKED = 'December 26–27, 2026';
+  const CHECKED = 'December 26–28, 2026';
   // Every command below was copied from the maker's own guide, website or GitHub on those dates.
   // own: the maker's domains. An address there that isn't listed is "right site, wrong address", never "not official".
   // base: not an AI tool, but AI tools often ask for it.
@@ -31,7 +31,7 @@
     { name: 'Cursor', by: 'Cursor', words: ['cursor', 'cursor-agent'], common: true, guide: 'https://cursor.com/cli', own: ['cursor.com'], org: 'cursor', scope: '@cursor/', users: /^forum\.cursor\.com\//,
       note: 'Cursor’s own site now gives the Grok Build command.',
       cmds: ['curl -fsSL https://x.ai/cli/unified/install.sh | bash', 'irm https://x.ai/cli/unified/install.ps1 | iex'] },
-    { name: 'Antigravity', by: 'Google', words: ['antigravity'], guide: 'https://antigravity.google/docs/cli/overview', own: ['antigravity.google'], org: 'google-antigravity',
+    { name: 'Antigravity', by: 'Google', words: ['antigravity'], guide: 'https://antigravity.google/docs/getting-started/?tab=cli', own: ['antigravity.google'], org: 'google-antigravity',
       cmds: ['curl -fsSL https://antigravity.google/cli/install.sh | bash', 'irm https://antigravity.google/cli/install.ps1 | iex',
         'curl -fsSL https://antigravity.google/cli/install.cmd -o install.cmd && install.cmd && del install.cmd', 'brew install --cask antigravity-cli'] },
     { name: 'OpenCode', by: 'Anomaly', words: ['opencode'], guide: 'https://opencode.ai/docs/', pkg: '@opencode/cli', own: ['opencode.ai'], org: 'anomalyco', scope: '@opencode/',
@@ -339,14 +339,14 @@
   }
 
   // For someone who pastes a web address instead of a command. Only the website and the extension's own window use this.
-  function link(raw) {
+  function link(raw, { os = '' } = {}) {
     const s = (raw || '').trim();
     if (s.length > 2000 || !/^(?:https?:\/\/)?[^\s\/@:]+\.[^\s\/@:.]{2,}(?::\d+)?(?:[\/?#]\S*)?$/i.test(s)) return null;
     if (/^[^\/?#]+\.(?:dmg|exe|pkg|msi|deb|rpm|bat|cmd|txt|pdf|json)$/i.test(s)) return null;
     let u;
     try { u = new URL(/^https?:/i.test(s) ? s : 'https://' + s); } catch { return null; }
     const typed = s.replace(/^https?:\/\//i, '').split(/[\/?#]/)[0], first = u.pathname.split('/')[1].toLowerCase();
-    const give = (p, kind) => ({ kind, link: true, inside: [], text: s, pasted: typed, official: p?.own[0] || '', product: p, command: '' });
+    const give = (p, kind) => ({ kind, link: true, inside: [], text: s, pasted: typed, official: p?.own[0] || '', product: p, command: kind === 'lookalike' && p ? forOS(p, os) : '' });
     const fake = reported(u);
     if (fake) return { ...give(fake.p, 'lookalike'), report: fake.rep };
     if (u.host === 'github.com') {
@@ -373,34 +373,39 @@
   // People also paste a whole message with an address in it. The most worrying address decides the answer,
   // and a good address says nothing good about a command around it.
   function look(raw, o) {
-    const r = compare(raw, o) || link(raw) || asked(raw, o);
+    // Commands copied from Markdown or a chat often keep their backticks.
+    if (raw && raw.length <= 6000) raw = raw.trim().replace(/^(`{1,3})(?:[\w-]*\r?\n)?([^`]+)\1$/, '$2').trim();
+    const r = compare(raw, o) || link(raw, o) || asked(raw, o);
     if (r || !raw || raw.length > 6000) return r;
     const busy = /[|;&`$\\]|\b(?:sudo|git|sh|bash|zsh|powershell|cmd|npm|npx|pip3?|brew|winget|install|chmod|rm|mv|python3?|node)\s/i.test(raw);
     const found = [...new Set([...raw.matchAll(/https?:\/\/[^\s"'<>`|，。！？、；：（）]+/gi)].map(m => m[0]).concat(busy ? [] : raw.split(/[\s"'<>`|，。！？、；：（）]+/)))]
-      .map(w => link(w.replace(/[.,;:!?)\]]+$/, ''))).filter(Boolean);
+      .map(w => link(w.replace(/[.,;:!?)\]]+$/, ''), o)).filter(Boolean);
     return found.find(l => l.kind === 'lookalike') || found.find(l => ['shared', 'fork'].includes(l.kind)) || (!busy && found.length && found.every(l => l.kind === 'site') ? found[0] : null);
   }
 
   // Shared wording, so the extension and the website always say the same thing.
   function say(r) {
-    if (r.added) return { tone: 'stop', head: 'Something was added to this command', line: `It starts like the official ${r.product.name} command, but then it does something else. Don’t run it unless you know why.` };
+    if (r.added) return { tone: 'stop', head: 'Something was added to this command', line: `It starts like the official ${r.product.name} command, but the part below isn’t in it. Don’t run it unless you know what it does.` };
     if (r.mirror && r.kind === 'different') return { tone: 'stop', head: 'Right name, wrong source', line: `It asks for ${r.product.name} but downloads it from ${r.pasted}. Don’t run it unless that is your company’s own source.` };
-    if (r.report) return { tone: 'stop', head: 'Reported as fake', line: `A ${r.report.by} report from ${r.report.date} names this address. Don’t run or install anything from it.` };
+    if (r.report) return { tone: 'stop', head: 'Reported as fake', line: `${r.report.by} reported this address in ${r.report.date}. Don’t run or install anything from it.` };
     const n = r.product?.name, note = r.product?.note ? ' ' + r.product.note : '';
     return {
-      official: { tone: 'ok', head: `This is the official ${n} command`, line: `It matches ${r.product?.by}’s own instructions word for word.${r.also ? ` ${r.also} now installs this way too.` : ''}` },
-      different: { tone: 'stop', head: `This isn’t the official ${n} command`, line: `It uses the ${n} name but comes from somewhere else. Don’t paste it.${note}` },
+      official: { tone: 'ok', head: `This is the official ${n} command`, line: `It matches ${r.product?.by}’s guide word for word.${r.also ? ` ${r.also} now installs this way too.` : ''}` },
+      different: { tone: 'stop', head: `This isn’t the official ${n} command`, line: `Don’t run it. It uses the name but comes from somewhere else.${note}` },
       danger: { tone: 'stop', head: 'Don’t run this', line: `${r.why} No real website needs you to do that.` },
-      changed: { tone: 'ask', head: 'Close, but not the same', line: `The ${/^[\w-]+\.[\w.-]+/.test(r.pasted) ? 'address' : 'package'} is ${r.product?.by}’s. The rest isn’t the same as the guide, which is normal if you chose a version or an extra option.` },
-      page: { tone: 'ask', head: 'Right site, wrong address', line: `It uses ${r.pasted}, but not the address in ${r.product?.by}’s guide.${note || ' It could be a typo or a different page.'}` },
-      addon: { tone: 'ask', head: `This isn’t ${n} itself`, line: `It uses the ${n} name, so it may be someone else’s add-on. Check who made it first.` },
-      site: { tone: 'ok', head: `This address is ${r.product?.by}’s`, line: `${r.pasted} is on our list for ${r.product?.by}. If you copy a command there, paste it here too.` },
-      shared: { tone: 'ask', head: 'Anyone can publish here', line: `The site is ${r.product?.by}’s, but a page like this is made by one of its users. Don’t run a command from it.` },
-      lookalike: { tone: 'stop', head: `Not a known ${r.product?.by} address`, line: `It uses the ${n} name, but it isn’t on our list. Don’t install anything from it.` },
-      name: { tone: 'ok', head: `Here’s the official ${n} command`, line: `It comes from ${r.product?.by}’s own instructions.${note}` },
-      fork: { tone: 'ask', head: `This GitHub page isn’t ${r.product?.by}’s`, line: 'It may be a copy or someone else’s add-on. Check who made it first.' },
-      unlisted: { tone: 'ask', head: 'This one isn’t on our list', line: 'We can’t say if it’s real. That doesn’t mean it’s fake.' },
-      unknown: { tone: 'ask', head: 'We don’t know this one', line: r.mirror ? `It installs ${n}, but downloads it from ${r.pasted}.` : n ? `This page mentions ${n}, but the command downloads from ${r.pasted}.` : `It downloads from ${r.pasted} and runs right away.` }
+      changed: { tone: 'ask', head: `It’s ${r.product?.by}’s, with something changed`, line: 'It isn’t word for word what their guide says. That’s normal if you chose a version or an option.' },
+      page: { tone: 'ask', head: 'Right site, wrong address', line: `${r.pasted} is ${r.product?.by}’s, but their guide uses another address.${note || ' It could be a typo, so use the official command.'}` },
+      addon: { tone: 'ask', head: `This isn’t ${n} itself`, line: 'It has the name in it, so it may be someone’s add-on. Check who made it before you install it.' },
+      site: { tone: 'ok', head: `This is ${r.product?.by}’s real site`, line: 'Copied a command there? Paste that here too.' },
+      shared: { tone: 'ask', head: 'Don’t run commands from this page', line: `The site is ${r.product?.by}’s, but one of its users made this page.` },
+      lookalike: { tone: 'stop', head: `Don’t trust this ${n} address`, line: `It borrows the name, but the real one is ${r.official}. Don’t install anything from it.` },
+      name: { tone: 'ok', head: `Here’s the official ${n} command`, line: `It comes from ${r.product?.by}’s guide.${note}` },
+      fork: { tone: 'ask', head: `This GitHub page isn’t ${r.product?.by}’s`, line: 'Someone else runs it. It could be a copy or an add-on, so check who made it first.' },
+      unlisted: { tone: 'ask', head: 'We don’t know this one', line: 'It could be fine or fake. Find the maker’s own site before you run anything.' },
+      unknown: { tone: 'ask', head: 'We don’t know this one', line: `${r.mirror ? `It installs ${n}, but downloads it from ${r.pasted}.` : n ? `This page mentions ${n}, but the command downloads from ${r.pasted}.` : `It downloads from ${r.pasted} and runs right away.`} Find the same command on the maker’s own site first.` },
+      // Only the website uses these two, when there's nothing to compare.
+      mention: { tone: 'ask', head: `Not an official ${n} command we know`, line: 'It could be fine or fake. The official one is safer.' },
+      none: { tone: 'ask', head: 'We can’t check this', line: 'We only check install commands, links and tool names. This may still be unsafe to run.' }
     }[r.kind];
   }
   root.BYI = { compare, link, look, say, LIST, REPORTS, CHECKED };
