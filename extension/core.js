@@ -111,11 +111,21 @@
       'OpenCode': 'install-opencode.com opencode.co.com',
       'Ollama': 'ollama.co.com ollama-setup.com ollama.gr.com ollama.eu.com',
       '': 'install-qwen.com qwencode.co.com clawd-setup.com openclaw-setup.net open-claw.co.com openclow.co.com setup-hermes.com hermesagent-labs.com chocolatey.net chocolatey.co.com nodejs-setup.com nodejs.co.com cyberduck.info cyber-duck.co.com joplin-desktop.app joplinapp.co.com electrum-app.com us-electrum.com' } },
+    { by: 'Moonlock', date: 'November 2026', url: 'https://moonlock.com/malicious-ads-claude-codex-homebrew', fakes: { 'Claude Code': 'claude-tools.com' } },
+    { by: 'Constella', date: 'November 2026', url: 'https://constella.ai/blog/a-potential-binance-employees-mac-was-infected-seconds-after-a-fake-homebrew-ad/', fakes: { 'Homebrew': 'macdev.slab.com' } },
     { by: 'Island', date: 'November 2026', url: 'https://www.island.io/blog/typoprompting-from-ai-typos-to-malware', fakes: {
       'Claude Code': 'cloude.ai clsude.ai caude.ai cluade.ai claudie.ai ckaude.ai maccl0ude.com anthropiv.com',
       '': 'chatlgpt.com chatgpy.com chtgpt.com chstgpt.com opnai.com copiot.com giemini.com griok.com' } },
+    { by: 'ANY.RUN', date: 'October 2026', url: 'https://any.run/cybersecurity-blog/fake-ai-tools-us-companies/', fakes: {
+      'Claude Code': 'cladesktop-apps.com code-desktop.com claudgodic.com last-version.install-2026.com claude-ai.us claudedev.net',
+      'GitHub Copilot': 'install-copilot.com copilotcli.co.com',
+      'Ollama': 'setup-ollama.com',
+      '': 'refract3.com kafeprog7.com help.xenngypt.com' } },
     { by: 'Push Security', date: 'October 2026', url: 'https://pushsecurity.com/blog/adception-malvertising-another-search-engines-search-results', fakes: {
       'Claude Code': 'claude-desk-code.com too.clawddddd.com cli-desktop.com ksmgakajgpsals.pages.dev rapid-craft567.com fine-byte2.com fairpoint29.com turbowave45.com' } },
+    { by: 'Deriv', date: 'August 2026', url: 'https://derivai.substack.com/p/fake-openai-codex-atomic-stealer-clickfix-macos', fakes: { 'Codex': 'sites.google.com/view/codexmac swiftsaverfin.com' } },
+    { by: 'Cyderes', date: 'May 2026', url: 'https://www.cyderes.com/howler-cell/fake-claude-code-installer-infostealer', fakes: { 'Claude Code': 'download.version-516.com' } },
+    { by: 'Trend Micro', date: 'May 2026', url: 'https://www.trendaisecurity.com/en-us/resources-insights/trendai-security-blog/installfix-and-claude-code', fakes: { 'Claude Code': 'download-version.1-5-8.com' } },
     { by: 'Straiker', date: 'May 2026', url: 'https://www.straiker.ai/blog/acr-stealer-claude-code-impersonation-campaign', fakes: {
       'Claude Code': 'ravishingtattle.com strangerwrought.com claudedesktop-apps.squarespace.com claude-tool.squarespace.com claude-code-macos.framer.ai claudemac.netlify.app clavdiydetka.com cludymians.com claude-code-docs-dyfzzjpuw.edgeone.app claude-code-docs-page.duckdns.org claudiyoketka.com claudare.it.com myclaude.it.com vdasfrae.it.com claude-deployer.github.io claude-code-macos.github.io claude-pro.com' } },
     { by: 'SANS Internet Storm Center', date: 'May 2026', url: 'https://isc.sans.edu/diary/32942', fakes: { 'Homebrew': 'sites.google.com/view/brewpage' } },
