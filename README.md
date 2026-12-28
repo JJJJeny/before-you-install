@@ -6,7 +6,7 @@ Checks that a copied install command is the official one. It knows 14 tools, suc
 
 ![A page shows the official command, but its Copy button copies a different one. The extension warns that it isn't the official Claude Code command.](docs/screenshot.png)
 
-The check compares text with a list that was checked by hand on December 26 and 27, 2026. It also warns about 130 addresses that fifteen security reports name as fake, and links to the report. Addresses a report only suspects, and real websites that were broken into, are left out. It uses no AI. What you copy stays in your browser.
+The check compares text with a list that was checked by hand on December 26 to 28, 2026. It also warns about 130 addresses that fifteen security reports name as fake, and says who reported each one. The website lists the reports. Addresses a report only suspects, and real websites that were broken into, are left out. It uses no AI. What you copy stays in your browser.
 
 **Found a wrong answer, or an official command that changed?** Open an issue with the tool's name and a link to the maker's own page. If your address is on the list of reported fakes by mistake, open an issue too.
 
