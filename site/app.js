@@ -57,7 +57,8 @@ const fit=()=>{$('x').hidden=!box.value;if(!CSS.supports('field-sizing','content
 const reset=()=>{last='';ans();$('more').replaceChildren();$('rate').hidden=true};
 // how: 'paste', 'enter' and 'pick' are finished on purpose. 'type' may still be half a word, so without an answer it waits for a longer pause, and that one isn't counted.
 const check=how=>{clearTimeout(timer);clearTimeout(later);fit();const c=box.value.trim();if(!c)return reset();if(c===last&&how!=='enter')return;
-const r=BYI.look(c,{os});
+// Someone on a phone may be setting up a Windows computer. What they paste gives it away.
+const on=BYIPanel.phone()&&/\b(?:irm|iwr|iex|powershell|pwsh|winget)\b|\.(?:ps1|cmd|bat)\b/i.test(c)?'win':os,r=BYI.look(c,{os:on});
 if(!r&&how==='type'){reset();later=setTimeout(()=>check('pause'),1200);return}
 last=c;$('more').replaceChildren();$('rate').hidden=true;
 if(r){const take=t=>copy(t).then(done=>{if(done&&WARN.includes(r.kind))once('helped',r.product?.name||'');return done});
@@ -67,7 +68,7 @@ ans(box);if(sure)$('more').append(why(r.product));if(['unknown','unlisted','dang
 if(how==='type')later=setTimeout(()=>count(c,r),2000);else count(c,r)}
 else{const install=/https?:\/\/|\b(npm|npx|pnpm|yarn|pip3?|pipx|uvx?|bunx?|brew|winget|choco|scoop|cargo|docker|claude mcp|install)\b/i.test(c),what=c.replace(/^\s*(sudo\s+)?\S+/,''),p=install&&BYI.LIST.find(p=>new RegExp('\\s'+p.name+'(@\\S+)?(\\s|$)','i').test(what));
 const word=/^[\w.-]+( [\w.-]+)?$/.test(c)&&!/^(sudo|rm|chmod|cd|git|curl|wget|sh|bash|python3?|node)\b/i.test(c);
-ans(BYIPanel.build(p?{...BYI.look(p.name,{os}),kind:'mention'}:{kind:install||word?'unlisted':'none',link:true},copy,null,'pasted'));if(!p)tools();if(install&&how!=='pause')count(c)}
+ans(BYIPanel.build(p?{...BYI.look(p.name,{os:on}),kind:'mention'}:{kind:install||word?'unlisted':'none',link:true},copy,null,'pasted'));if(!p)tools();if(install&&how!=='pause')count(c)}
 const y=$('ans').getBoundingClientRect().top,b=$('check').querySelector('.box');if(!['type','pause'].includes(how)&&(y<0||y>innerHeight-220))(y<b.getBoundingClientRect().top?$('out'):b).scrollIntoView({block:'start'})};
 $('x').onclick=()=>{box.value='';check();box.focus()};
 box.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();check('enter')}});

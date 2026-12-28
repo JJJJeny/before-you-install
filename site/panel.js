@@ -24,6 +24,8 @@
   const icon = t => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = `<circle cx="12" cy="12" r="10.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="${I[t]}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`; return s; };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 
+  // A phone or tablet has no terminal. An iPad calls itself a Mac, but a Mac has no touch screen.
+  const phone = () => /android|iphone|ipad|ipod/i.test(navigator.userAgent) || /mac/i.test(navigator.platform) && navigator.maxTouchPoints > 1;
   function build(r, write, close, verb = 'copied') {
     const w = BYI.say(r), box = el('div', 'p ' + w.tone), h = el('div', 'h'), b = el('div', 'b');
     box.setAttribute('role', w.tone === 'stop' ? 'alert' : 'status');
@@ -40,13 +42,11 @@
     }
     if (r.kind !== 'official' && write) {
       const a = el('div', 'a'), go = el('button', '', r.command ? 'Copy the official command' : r.kind === 'danger' ? 'Clear what I ' + verb : '');
-      // A phone or tablet has no terminal. An iPad calls itself a Mac, but a Mac has no touch screen.
-      const phone = /android|iphone|ipad|ipod/i.test(navigator.userAgent) || /mac/i.test(navigator.platform) && navigator.maxTouchPoints > 1;
       go.onclick = async () => {
         if (!await write(r.command || '')) { go.textContent = 'Your browser blocked that'; if (r.command && !b.querySelector('.c')) a.before(el('p', 'c', r.command)); return; }
         // The old warning would be confusing now, so say what the person has and what to do with it.
         box.className = 'p ok'; h.firstChild.replaceWith(icon('ok')); h.children[1].textContent = r.command ? 'You now have the official command' : 'Cleared';
-        b.replaceChildren(el('p', '', r.command ? `${phone ? 'Send it to your computer, then paste it' : 'Paste it'} into ${/^(?:irm|&|powershell|winget)/i.test(r.command) ? 'PowerShell' : 'Terminal'} and press Enter.` : 'There’s nothing left to paste. You can close that page.'));
+        b.replaceChildren(el('p', '', r.command ? `${phone() ? 'Send it to your computer, then paste it' : 'Paste it'} into ${/^(?:irm|&|powershell|winget)/i.test(r.command) ? 'PowerShell' : 'Terminal'} and press Enter.` : 'There’s nothing left to paste. You can close that page.'));
         if (r.command) b.append(el('p', 'c', r.command));
         // The button is gone, so keep the keyboard's place here.
         box.tabIndex = -1; box.focus({ preventScroll: true });
@@ -87,5 +87,5 @@
     me.addEventListener('pointerenter', () => clearTimeout(timer)); me.addEventListener('pointerleave', leave);
     me.addEventListener('focusin', () => clearTimeout(timer)); me.addEventListener('focusout', leave);
   }
-  root.BYIPanel = { show, build, icon, CSS };
+  root.BYIPanel = { phone, show, build, icon, CSS };
 })(globalThis);
