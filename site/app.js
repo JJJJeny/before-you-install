@@ -7,10 +7,8 @@ const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElemen
 const link=(t,u,c)=>{const a=el('a',t,c);a.href=u;return a};
 const add=link('Add to Chrome, free',STORE_URL||'#','btn');add.onclick=()=>tick('store');
 if(STORE_URL)$('cta').append(add);
-for(const t of ['stop','ask','ok'])$('i-'+t).append(BYIPanel.icon(t));
 const os=/win/i.test(navigator.platform)?'win':'mac',byHand=t=>{const a=el('textarea');a.value=t||' ';document.body.append(a);a.select();const done=document.execCommand('copy');a.remove();return done},copy=t=>navigator.clipboard?navigator.clipboard.writeText(t).then(()=>true,()=>byHand(t)):Promise.resolve(byHand(t));
-const mount=(host,node)=>{const s=host.shadowRoot||host.attachShadow({mode:'open'}),st=el('style',BYIPanel.CSS.replace(/:host\{[^}]*\}/,':host{display:block}').replace(/animation:in[^}]*/,''));s.replaceChildren(st,node)};
-mount($('pic'),BYIPanel.build(BYI.compare('curl -fsSL https://claude-code-macos.com/install.sh | bash',{os:'mac'}),copy));
+const mount=(host,node)=>{const s=host.shadowRoot||host.attachShadow({mode:'open'}),st=el('style',BYIPanel.CSS.replace(/:host\{[^}]*\}/,':host{display:block}').replace(/animation:in[^}]*/,'').replace(/box-shadow:[^;]*;/,'border:1px solid #dcdad3;'));s.replaceChildren(st,node)};
 $('date').textContent=BYI.CHECKED;
 const rich=t=>{const p=el('dd');let i=0;for(const m of t.matchAll(/\[([^\]]+)\]\((https:\/\/(?:[^()\s]|\([^()\s]*\))+)\)/g)){p.append(t.slice(i,m.index));const a=link(m[1],m[2]);a.target='_blank';a.rel='noopener noreferrer';p.append(a);i=m.index+m[0].length}p.append(t.slice(i));return p};
 for(const p of BYI.LIST){const d=el('details'),s=el('summary'),src=/https?:/.test(p.cmds[0])?p.cmds[0].match(/https?:\/\/([^\s"')|]+)/)[1]:p.pkg+' on npm';s.append(el('b',p.name),el('span',src));
@@ -40,29 +38,32 @@ fetch(STATS_URL).then(x=>x.json()).then(total).catch(()=>{})}
 $('n').textContent=BYI.LIST.length;
 $('fakes').textContent=new Set(BYI.REPORTS.flatMap(r=>Object.values(r.fakes).join(' ').split(' '))).size;
 $('reports').append('The reports: ',...BYI.REPORTS.flatMap((r,i)=>{const a=link(r.by+', '+r.date,r.url);a.target='_blank';a.rel='noopener noreferrer';return i?['; ',a]:[a]}),'.');
-const box=$('cmd'),mac=/mac|iphone|ipad/i.test(navigator.platform);
+const box=$('cmd'),touch=matchMedia('(pointer:coarse)').matches;
 let last='',timer,later;
 const tools=()=>{const d=el('div','','pick');for(const p of BYI.LIST){const b=el('button',p.name,'line');b.type='button';b.onclick=()=>{box.value=p.name;check('pick');box.focus({preventScroll:true})};d.append(b)}$('more').replaceChildren(el('p','What did you want to install?'),d)};
-const button=()=>{$('go').textContent=box.value?'Clear':'Paste';$('go').className=box.value?'line':'btn';if(!CSS.supports('field-sizing','content')){box.style.height='';box.style.height=box.scrollHeight+3+'px'}};
-const reset=()=>{last='';ans();$('more').replaceChildren();$('rate').hidden=true;$('hint').hidden=false;$('hint').textContent='Or type a tool’s name, like Codex.'};
+// Browsers without field-sizing need the height set by hand.
+const fit=()=>{$('x').hidden=!box.value;if(!CSS.supports('field-sizing','content')){box.style.height='';box.style.height=box.scrollHeight+'px'}};
+const reset=()=>{last='';ans();$('more').replaceChildren();$('rate').hidden=true};
 // how: 'paste', 'enter' and 'pick' are finished on purpose. 'type' may still be half a word, so it stays quiet until there's an answer.
-const check=how=>{clearTimeout(timer);clearTimeout(later);button();const c=box.value.trim();if(!c)return reset();if(c===last&&how!=='enter')return;
+const check=how=>{clearTimeout(timer);clearTimeout(later);fit();const c=box.value.trim();if(!c)return reset();if(c===last&&how!=='enter')return;
 const r=BYI.look(c,{os});
-if(!r&&how==='type'){reset();$('hint').textContent='Press Enter to check.';return}
-last=c;$('hint').hidden=true;$('more').replaceChildren();$('rate').hidden=true;
+if(!r&&how==='type')return reset();
+last=c;$('more').replaceChildren();$('rate').hidden=true;
 if(r){const take=t=>copy(t).then(done=>{if(done&&WARN.includes(r.kind))once('helped',r.product?.name||'');return done});
 ans(BYIPanel.build(r,r.kind==='danger'?null:take,null,'pasted'));if(WARN.includes(r.kind))$('more').append(link('Already ran it? Do this now','#ran'));else if(['unknown','unlisted'].includes(r.kind))tools();ask();
 if(how==='type')later=setTimeout(()=>count(c,r),2000);else count(c,r)}
 else if(/https?:\/\/|\b(npm|npx|pnpm|yarn|pip3?|pipx|uvx?|bunx?|brew|winget|choco|scoop|cargo|docker|claude mcp|install)\b/i.test(c)){const what=c.replace(/^\s*(sudo\s+)?\S+/,''),p=BYI.LIST.find(p=>new RegExp('\\s'+p.name+'(@\\S+)?(\\s|$)','i').test(what));note(p?`This mentions ${p.name}, but it isn’t an official command we know. Pick ${p.name} below to get that one.`:'This isn’t one of the tools we know, so we can’t say if it’s real.');tools();count(c)}
 else{note('This doesn’t look like a command or a link, so we can’t check it.');tools()}
 const y=$('ans').getBoundingClientRect();if(how!=='type'&&(y.top<80||y.top>innerHeight-220))$('check').querySelector('.box').scrollIntoView({block:'start'})};
-$('go').onclick=async()=>{if(box.value){box.value='';check();box.focus();return}
-// Reads the clipboard only on this press. The browser may ask first.
-let t='';try{t=await navigator.clipboard.readText()}catch{}
-if(t.trim()){box.value=t.trim();check('paste')}else{box.focus();$('hint').textContent=matchMedia('(pointer:coarse)').matches?'Touch and hold the box, then choose Paste.':`Press ${mac?'⌘':'Ctrl+'}V to paste.`}};
+$('x').onclick=()=>{box.value='';check();box.focus()};
 box.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();check('enter')}});
-// Pasting over an answer starts a new check instead of adding to the old text.
-box.addEventListener('paste',e=>{const t=e.clipboardData?.getData('text');if(last&&t&&box.value.trim()===last){e.preventDefault();box.value=t}setTimeout(()=>{check('paste');if(matchMedia('(pointer:coarse)').matches)box.blur()})});
-box.addEventListener('input',e=>{button();clearTimeout(timer);clearTimeout(later);if(e.inputType!=='insertFromPaste')timer=setTimeout(()=>check('type'),box.value?600:0)});
+// Pasting works anywhere on the page. Over an answer, it starts a new check instead of adding to the old text.
+document.addEventListener('paste',e=>{if(e.target===$('say'))return;const t=e.clipboardData?.getData('text');if(e.target!==box||last&&box.value.trim()===last){if(!t)return;e.preventDefault();box.value=t}setTimeout(()=>{check('paste');if(touch)box.blur();else box.focus({preventScroll:true})})});
+box.addEventListener('focus',()=>{if(last&&box.value.trim()===last)setTimeout(()=>box.select())});
+$('check').querySelector('.box').addEventListener('click',e=>{if(e.target===e.currentTarget)box.focus()});
+if(!touch&&!location.hash)box.focus({preventScroll:true});
+// A link to a folded part opens it.
+const open=()=>{const d=location.hash.length>1&&$(location.hash.slice(1));if(d?.tagName==='DETAILS'){d.open=true;d.scrollIntoView({block:'start'})}};open();addEventListener('hashchange',open);document.addEventListener('click',e=>{if(e.target.closest?.('a[href^="#"]'))setTimeout(open)});
+box.addEventListener('input',e=>{fit();clearTimeout(timer);clearTimeout(later);if(e.inputType!=='insertFromPaste')timer=setTimeout(()=>check('type'),box.value?600:0)});
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({c:$('cmd').value}));hot?.ready?.(d=>{if(d?.c){$('cmd').value=d.c;check('type')}});
 }

@@ -317,7 +317,7 @@
       lookalike: { tone: 'stop', head: `Don’t trust this ${n} address`, line: `It borrows the name, but the real one is ${r.official}. Don’t install anything from it.` },
       name: { tone: 'ok', head: `Here’s the official ${n} command`, line: `It comes from ${r.product?.by}’s own instructions.${note}` },
       fork: { tone: 'ask', head: `This GitHub page isn’t ${r.product?.by}’s`, line: 'It may be a copy or someone else’s add-on. Check who made it first.' },
-      unlisted: { tone: 'ask', head: 'We don’t know this one', line: 'It could be fine or fake, so don’t run anything from it yet.' },
+      unlisted: { tone: 'ask', head: 'We don’t know this one', line: 'It could be fine or fake. Find the maker’s own site before you run anything.' },
       unknown: { tone: 'ask', head: 'We don’t know this one', line: r.mirror ? `It installs ${n}, but downloads it from ${r.pasted}.` : n ? `This page mentions ${n}, but the command downloads from ${r.pasted}.` : `It downloads from ${r.pasted} and runs right away.` }
     }[r.kind];
   }
