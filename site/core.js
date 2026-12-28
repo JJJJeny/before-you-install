@@ -211,7 +211,7 @@
   const RUN = new RegExp(`^(?:sudo\\s+(?:-\\w+\\s+)*)?(?:env\\s+)?${ENV}(?:${SH}(?:\\s+-[elsux]+|\\s+--)*(?:\\s+-s${ARGS})?|iex|invoke-expression|tee(?:\\s+[\\w./~-]+)?)$`, 'i');
   const INNER = new RegExp(`^(?:sudo\\s+(?:-\\w+\\s+)*)?(?:env\\s+)?${ENV}(?:${SH}(?:\\s+-c)?|eval|source|\\.|iex)\\s+FETCHED${ARGS}$`, 'i');
   // Words around the command in a pasted message aren't commands.
-  const prose = c => (/^[A-Z-￿\d]/.test(c) || /[:.!?]$/.test(c)) && /\s|[　-￿]/.test(c) && !/[<>$`\*~\/]|\s-\w|^\w+-\w/.test(c)
+  const prose = c => (/^[A-Z\u0080-\uffff\d]/.test(c) || /[:.!?]$/.test(c)) && /\s|[\u3000-\uffff]/.test(c) && !/[<>$`\\*~\/]|\s-\w|^\w+-\w/.test(c)
     && !/^(?:rmdir|rm|rd|ri|del|erase|format|mv|move|cp|copy|dd|kill|pkill|killall|shutdown|reboot|chmod|chown|mkfs|diskutil|launchctl|defaults|crontab|python3?|node|perl|ruby|php|sh|bash|zsh|cmd|osascript|open|start|sudo|git|nc|ssh|scp|curl|wget|iex|irm|iwr|saps|spps|reg|sc|net)/i.test(c);
   const added = (flow, p, fine) => {
     const ps = flow.match(/^(?:powershell|pwsh)(?:\.exe)?(?:\s+-(?!e(?:nc|c)?\b)\w+(?:\s+(?!-)[\w.]+)?)*?\s+(?:-c(?:ommand)?\s+)?(["'])(.*)\1$/i);
