@@ -106,6 +106,28 @@
   const FULL = ['claude', 'anthropic', 'openai', 'chatgpt', 'ollama', 'homebrew', 'rustup', 'antigravity', 'opencode'];
   // Long, distinctive names count anywhere in a host. Short ones need a boundary, or ngrok would look like grok.
   const named = (host, p) => [host, plain(host)].some(h => has(h, p) || p.words.some(w => FULL.includes(w) && h.includes(w)));
+  // Fake addresses run the names together or misspell them by one letter: codexcli.net, claud-code.dev, homabrews.org.
+  const JOINED = { claudecode: 'Claude Code', claudecli: 'Claude Code', codexcli: 'Codex', openaicodex: 'Codex', geminicli: 'Gemini CLI', grokbuild: 'Grok Build', copilotcli: 'GitHub Copilot', githubcopilot: 'GitHub Copilot', antigravity: 'Antigravity', opencodecli: 'OpenCode', homebrew: 'Homebrew', homebrews: 'Homebrew', brewmacos: 'Homebrew', brewinstall: 'Homebrew' };
+  // One letter away, but words of their own: codecli.com isn't posing as Codex.
+  const REAL_WORDS = ['homebred', 'codecli', 'clause', 'claud'];
+  const oneOff = (a, b) => {
+    if (a === b || Math.abs(a.length - b.length) > 1) return a === b;
+    let i = 0, j = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    while (j < Math.min(a.length, b.length) - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+    return Math.max(a.length, b.length) - i - j <= 1;
+  };
+  // Two letters swapped, as in cluade.ai or chatgtp.com.
+  const swaps = w => [...w].slice(1).map((c, i) => w.slice(0, i) + c + w[i] + w.slice(i + 2)).filter(x => x !== w);
+  const SWAPPED = ['claude', 'chatgpt', 'openai', 'homebrew', 'opencode', 'anthropic', 'antigravity'].flatMap(w => swaps(w).map(x => [x, w]));
+  const misspelt = (host, p) => host.split('.').slice(0, -1).some(label => {
+    const w = plain(label).replace(/[-_]/g, ''), bare = w.replace(/^(?:get|try|use|install|download|setup)/, '').replace(/(?:installer|install|download|setup|app|official|update|latest|docs)$/, '');
+    // brewsh.cx, brrewsh.org and brewshh.org imitate brew.sh. brewshop.com doesn't.
+    if (p.name === 'Homebrew' && (w.replace(/(.)\1+/g, '$1') === 'brewsh' || host.endsWith('.sh') && w.length === 5 && oneOff(w, 'brew'))) return true;
+    if (p.name === 'Claude Code' && host.endsWith('.ai') && !REAL_WORDS.includes(w) && oneOff(w, 'claude')) return true;
+    if (SWAPPED.some(([x, real]) => p.words.includes(real) && w.startsWith(x))) return true;
+    return Object.keys(JOINED).some(k => JOINED[k] === p.name && (w.startsWith(k) || w.endsWith(k) || !REAL_WORDS.includes(bare) && bare.length > 6 && oneOff(bare, k)));
+  });
   // claude-code or claude-cli poses as the product itself. claude-code-router is more likely someone's add-on.
   const poses = (pkg, p) => p.words.includes(pkg.toLowerCase()) || !pkg.toLowerCase().split('/').pop().split(/[-_.]/).some(w => w && !p.words.includes(w) && !['code', 'cli', 'ai', 'mcp', 'build', 'official', 'install', 'installer', 'setup', 'latest', 'app', 'desktop', 'download', 'mac', 'macos', 'windows', p.by.toLowerCase()].includes(w));
   // An everyday word such as cursor only counts when the whole name reads like the product: cursor-cli, not react-cursor.
@@ -120,7 +142,7 @@
     let saved = false, cloned = false, script = false, opens = false;
     for (const part of flow.split(/&&|\|\||;/)) {
       const p = part.trim().replace(/^sudo\s+/i, '');
-      if (saved && /^(?:(?:ba|z|da)?sh\s+[^-\s]|source\s|\S+\.(?:bat|cmd|exe|ps1|vbs)\b)/i.test(p)) script = true;
+      if (saved && /^(?:(?:ba|z|da)?sh\s+[^-\s]|source\s|&\s*["']?\S+\.(?:bat|cmd|exe|ps1|vbs)\b|\S+\.(?:bat|cmd|exe|ps1|vbs)\b)/i.test(p)) script = true;
       if ((saved || cloned) && /^(?:(?:ba|z|da)?sh\s|open\s|start\s|chmod\s|python3?\s|\.\/)/i.test(p)) opens = true;
       if (/\bwget\s/i.test(p) || /\b(?:curl|iwr|irm)\b/i.test(p) && /\s-\w*o\s*\S|\s-\w*O\b|--output|--remote-name|-outfile|>\s*\S/i.test(p)) saved = true;
       if (/\bgit\s+clone\b/i.test(p)) cloned = true;
@@ -153,7 +175,9 @@
     const decodes = /base64\s+(?:-d|-D|--decode)|xxd\s+-r|frombase64string|b64decode/i.test(text), power = /powershell|pwsh/i.test(text);
     const hides = runs && decodes || power && inside.length > 0 && /\s-e(?:c|nc|ncodedcommand)?\s/i.test(text);
     const trick = /\bmshta\b\s+["']?https?:|\brundll32\b\s+["']?\\\\|\bcertutil\b.*-urlcache|\bregsvr32\b.*https?:|\bfinger\b\s+\S*@\S+.*\|\s*cmd\b/i.test(all) || power && /-w(?:indowstyle)?\s+h/i.test(text);
-    if (hides || trick) return { ...base, kind: 'danger', pasted, why: hides ? 'It hides what it really does.' : 'It opens a program from the internet without showing you.' };
+    // 2549127135 is a real address written as one number, so nobody can read where it goes.
+    const masked = runs && /\b(?:irm|iwr|curl|wget)\b[^|;&]*?(?:https?:\/\/(?:\d{8,10}|0x[0-9a-f]{8})(?=[\/:\s"'|;)]|$)|\s["']?\d{8,10}\/)/i.test(all);
+    if (hides || trick || masked) return { ...base, kind: 'danger', pasted, why: hides ? 'It hides what it really does.' : masked ? 'It hides the address it downloads from.' : 'It opens a program from the internet without showing you.' };
 
     const mcp = /\bclaude\s+mcp\s+add\b/i.test(text) && got.length > 0;
     if (!((runs || later) && got.length) && !mcp && !pkg) return null;
@@ -177,7 +201,7 @@
       if (p.skip && (got.length ? got.every(u => p.skip.test(u.host + u.pathname)) : p.skip.test(pkg))) return false;
       if (p.common) return got.length ? reads(target + ' ' + got.map(u => u.typed).join(' '), p) : claims(pkg) === p;
       return has(target, p) || got.some(u => named(u.typed, p));
-    });
+    }) || LIST.find(p => got.some(u => misspelt(u.typed.split(/[\/?#:]/)[0], p)));
     if (like && got.length && got.every(u => u.protocol === 'https:' && (owns(like, u) || like.cmds.flatMap(urls).some(o => where(o) === where(u))))) return give(like, { kind: 'page', pasted });
     const theirs = like?.org && got.length && got.every(u => u.protocol === 'https:' && ['github.com', 'raw.githubusercontent.com'].includes(u.host) && u.pathname.split('/')[1].toLowerCase() === like.org.toLowerCase());
     if (theirs) return null;
@@ -206,7 +230,7 @@
     }
     const p = LIST.find(p => owns(p, u));
     if (p) return give(p, p.users?.test(u.host + u.pathname) ? 'shared' : u.protocol === 'https:' ? 'site' : 'unlisted');
-    const q = LIST.find(p => !p.skip?.test(u.host + u.pathname) && (p.common ? reads(typed, p) : named(typed, p)));
+    const q = LIST.find(p => !p.skip?.test(u.host + u.pathname) && (p.common ? reads(typed, p) : named(typed, p))) || LIST.find(p => misspelt(typed.split(':')[0], p));
     return give(q || null, q ? 'lookalike' : 'unlisted');
   }
 

@@ -14,7 +14,7 @@ The check compares text with a list that was checked by hand on December 26 and 
 
 Nothing here is minified. It uses no libraries and needs no build step.
 
-**Start with `verify.html`.** Double-click it. It shows every official command next to the maker's guide, runs 340 checks and lets you try to fool it.
+**Start with `verify.html`.** Double-click it. It shows every official command next to the maker's guide, runs 430 checks and lets you try to fool it.
 
 | File | What it does |
 | --- | --- |
@@ -27,7 +27,7 @@ Nothing here is minified. It uses no libraries and needs no build step.
 | `extension/welcome.*` | The page that opens once after installing. |
 | `extension/manifest.json` | What the extension is allowed to do. |
 | `site/proof.js` | Why we believe each source is the maker's, with links. |
-| `tests.js` | The 340 cases: official commands, fakes, tricks and everyday input. |
+| `tests.js` | The 430 cases: official commands, reported fakes, tricks and everyday input. |
 | `deploy/` | Puts the website and its public counter on Cloudflare. |
 | `site/`, `privacy/` | The website and the privacy policy. |
 
