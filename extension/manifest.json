@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "minimum_chrome_version": "119",
+  "name": "Before You Install",
+  "version": "1.2.0",
+  "description": "Copy an install command and see right away if it is the official one. Works on your computer. Nothing you copy is sent anywhere.",
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": { "default_popup": "popup.html", "default_title": "Before You Install" },
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    { "matches": ["http://*/*", "https://*/*"], "js": ["hook.js"], "run_at": "document_start", "all_frames": true, "match_origin_as_fallback": true, "world": "MAIN" },
+    { "matches": ["http://*/*", "https://*/*"], "js": ["core.js", "panel.js", "watch.js"], "run_at": "document_start", "all_frames": true, "match_origin_as_fallback": true }
+  ]
+}

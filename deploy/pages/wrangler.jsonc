@@ -1,0 +1,7 @@
+{
+  // Runs the website on Cloudflare Pages. Start from this folder: npx wrangler pages deploy --branch main
+  "name": "before-you-install",
+  "pages_build_output_dir": "../public",
+  "compatibility_date": "2026-12-01",
+  "services": [{ "binding": "API", "service": "before-you-install-counter" }]
+}

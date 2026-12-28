@@ -1,0 +1,252 @@
+// Compares a copied command with the official ones. Runs locally: no network, no AI.
+(root => {
+  const CHECKED = 'December 26–27, 2026';
+  // Every command below was copied from the maker's own guide, website or GitHub on those dates.
+  // own: the maker's domains. An address there that isn't listed is "right site, wrong address", never "not official".
+  // base: not an AI tool, but AI tools often ask for it.
+  // org: the maker's GitHub. scope and side: their other real packages, which the checker stays quiet about.
+  // users: addresses on the maker's site where anyone can publish a page. Scammers use these for fake guides.
+  // skip: real things from other makers that share the name. common: the name is also an everyday word.
+  // pages: the maker's product pages on a site they share with everyone. note: one more fact to show with the official command.
+  const LIST = [
+    { name: 'Claude Code', by: 'Anthropic', words: ['claude'], guide: 'https://code.claude.com/docs/en/setup', pkg: '@anthropic-ai/claude-code', own: ['claude.ai', 'claude.com', 'anthropic.com'],
+      org: 'anthropics', scope: '@anthropic-ai/', side: ['anthropic', 'claude-agent-sdk'], users: /^claude\.ai\/(?:public|share|artifact|code\/artifact)/,
+      cmds: ['curl -fsSL https://claude.ai/install.sh | bash', 'irm https://claude.ai/install.ps1 | iex', 'curl -fsSL https://claude.ai/install.cmd -o install.cmd && install.cmd && del install.cmd',
+        'curl -fsSL https://claude.ai/install.sh | bash -s stable', '& ([scriptblock]::Create((irm https://claude.ai/install.ps1))) stable',
+        'brew install --cask claude-code', 'brew install --cask claude-code@latest', 'winget install Anthropic.ClaudeCode'] },
+    { name: 'Codex', by: 'OpenAI', words: ['codex', 'openai', 'chatgpt'], guide: 'https://github.com/openai/codex', pkg: '@openai/codex', own: ['chatgpt.com', 'openai.com'],
+      org: 'openai', scope: '@openai/', side: ['openai', 'openai-agents'], users: /^chatgpt\.com\/(?:share|g|s|canvas)\b/,
+      cmds: ['curl -fsSL https://chatgpt.com/codex/install.sh | sh', 'powershell -ExecutionPolicy ByPass -c "irm https://chatgpt.com/codex/install.ps1 | iex"', 'brew install --cask codex'] },
+    { name: 'Gemini CLI', by: 'Google', words: ['gemini'], guide: 'https://github.com/google-gemini/gemini-cli', pkg: '@google/gemini-cli', own: ['geminicli.com'], org: 'google-gemini', scope: '@google/', cmds: [],
+      more: ['npx @google/gemini-cli', 'npm install -g @google/gemini-cli@preview', 'npm install -g @google/gemini-cli@nightly', 'brew install gemini-cli'] },
+    { name: 'Grok Build', by: 'xAI', words: ['grok'], guide: 'https://docs.grok.com/build/overview', own: ['x.ai', 'grok.com'], org: 'xai-org', users: /^grok\.com\/share/,
+      cmds: ['curl -fsSL https://x.ai/cli/unified/install.sh | bash', 'irm https://x.ai/cli/unified/install.ps1 | iex',
+        'curl -fsSL https://x.ai/cli/install.sh | bash', 'irm https://x.ai/cli/install.ps1 | iex', 'curl -fsSL https://grok.com/product/build/install.sh | bash'] },
+    { name: 'GitHub Copilot', by: 'GitHub', words: ['copilot'], guide: 'https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli', pkg: '@github/copilot', own: ['gh.io', 'docs.github.com'],
+      org: 'github', scope: '@github/', side: ['copilot'], pages: /^github\.com\/(?:features\/)?copilot(?:\/|$)/,
+      skip: /^(?:[\w-]+\.)*microsoft\.com\/|^(?:[\w-]+\.)*cloud\.microsoft\/|^@microsoft\/|^(?:raw\.githubusercontent\.com\/|github\.com\/)?(?:aws|microsoft)\/|^aws\.github\.io\//i,
+      cmds: ['curl -fsSL https://gh.io/copilot-install | bash', 'wget -qO- https://gh.io/copilot-install | bash', 'curl -fsSL https://gh.io/copilot-install | sudo bash', 'wget -qO- https://gh.io/copilot-install | sudo bash',
+        'brew install copilot-cli', 'brew install --cask copilot-cli', 'brew install copilot-cli@prerelease', 'brew install --cask copilot-cli@prerelease', 'winget install GitHub.Copilot', 'winget install GitHub.Copilot.Prerelease'],
+      more: ['npm install -g @github/copilot@prerelease'] },
+    { name: 'Cursor', by: 'Cursor', words: ['cursor', 'cursor-agent'], common: true, guide: 'https://cursor.com/cli', own: ['cursor.com'], org: 'cursor', scope: '@cursor/', users: /^forum\.cursor\.com\//,
+      note: 'Cursor’s own site now gives the Grok Build command.',
+      cmds: ['curl -fsSL https://x.ai/cli/unified/install.sh | bash', 'irm https://x.ai/cli/unified/install.ps1 | iex'] },
+    { name: 'Antigravity', by: 'Google', words: ['antigravity'], guide: 'https://antigravity.google/docs/cli/overview', own: ['antigravity.google'], org: 'google-antigravity',
+      cmds: ['curl -fsSL https://antigravity.google/cli/install.sh | bash', 'irm https://antigravity.google/cli/install.ps1 | iex',
+        'curl -fsSL https://antigravity.google/cli/install.cmd -o install.cmd && install.cmd && del install.cmd', 'brew install --cask antigravity-cli'] },
+    { name: 'OpenCode', by: 'Anomaly', words: ['opencode'], guide: 'https://opencode.ai/docs/', pkg: '@opencode/cli', own: ['opencode.ai'], org: 'anomalyco', scope: '@opencode/',
+      side: ['opencode-ai', '@opencode-ai/sdk', '@opencode-ai/plugin', 'anomalyco/tap/opencode'], users: /^opencode\.ai\/s\//,
+      cmds: ['curl -fsSL https://opencode.ai/v2/install | bash', 'brew install anomalyco/tap/opencode-v2', 'brew install opencode', 'brew install --cask opencode-desktop'],
+      more: ['bun install -g --trust @opencode/cli', 'pnpm add -g --allow-build=@opencode/cli @opencode/cli', 'yarn global add @opencode/cli'] },
+    { name: 'Notion MCP', by: 'Notion', words: ['notion'], guide: 'https://developers.notion.com/docs/get-started-with-mcp', own: ['notion.com', 'notion.so', 'notion.site'], org: 'makenotion', scope: '@notionhq/', users: /^(?:[\w-]+\.notion\.site|(?:www\.)?notion\.so\/.)/,
+      cmds: ['claude mcp add --transport http notion https://mcp.notion.com/mcp', 'npx -y @notionhq/notion-mcp-server', 'npx @notionhq/notion-mcp-server'] },
+    { name: 'Ollama', by: 'Ollama', words: ['ollama'], guide: 'https://docs.ollama.com/linux', own: ['ollama.com'], org: 'ollama', side: ['ollama'],
+      cmds: ['curl -fsSL https://ollama.com/install.sh | sh', 'irm https://ollama.com/install.ps1 | iex'] },
+    { name: 'Homebrew', base: true, by: 'Homebrew', words: ['homebrew'], guide: 'https://brew.sh', own: ['brew.sh'], org: 'Homebrew',
+      cmds: ['/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"',
+        '/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/uninstall.sh)"'] },
+    { name: 'uv', base: true, by: 'Astral', words: ['astral'], guide: 'https://docs.astral.sh/uv/getting-started/installation/', own: ['astral.sh'], org: 'astral-sh',
+      cmds: ['curl -LsSf https://astral.sh/uv/install.sh | sh', 'wget -qO- https://astral.sh/uv/install.sh | sh', 'powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"',
+        'pip install uv', 'pipx install uv', 'brew install uv', 'winget install --id=astral-sh.uv -e'] },
+    { name: 'Bun', base: true, by: 'Bun', words: ['bun'], guide: 'https://bun.com/docs/installation', own: ['bun.com', 'bun.sh'], org: 'oven-sh',
+      cmds: ['curl -fsSL https://bun.com/install | bash', 'powershell -c "irm bun.sh/install.ps1|iex"', 'npm install -g bun'] },
+    { name: 'Rust', base: true, by: 'Rust', words: ['rustup'], guide: 'https://rustup.rs', own: ['rustup.rs', 'rust-lang.org'], org: 'rust-lang',
+      cmds: ["curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"] }
+  ];
+  for (const p of LIST) if (p.pkg) p.cmds.push(`npm install -g ${p.pkg}`, `npm install -g ${p.pkg}@latest`, `npm i -g ${p.pkg}`, `npm i -g ${p.pkg}@latest`, ...(p.more || []));
+
+  // A prompt or comment line copied along with the command is dropped only when it can't run anything itself.
+  const PROMPT = /^\s*(?:[$>%]|PS(?: [A-Z]:[\w\\ .-]*)?>|[\w.-]+@[\w.-]+[: ][\w~\/.-]*\s?[$%](?=[ \t]))[ \t]+|^\s*[A-Z]:\\[\w\\ .-]*>\s*/;
+  const lines = s => s.replace(/\\\r?\n/g, ' ').split(/\r\n?|\n/).filter(l => l.trim() && !/^\s*#[\p{L}\p{N}\s,.:+\/-]*$/u.test(l)).map(l => l.replace(PROMPT, ''));
+  const norm = s => lines(s).join('\n').replace(/[\u200b-\u200f\u2060\ufeff]/g, '').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/\s*\|\s*/g, ' | ').replace(/\s+/g, ' ').replace(/^((?:npm|pnpm) .*?)--global\b/, '$1-g').trim();
+  const decode = s => {
+    const out = [];
+    for (const [m] of s.matchAll(/[A-Za-z0-9+/]{24,}={0,2}/g)) {
+      if (m.includes('//')) continue;
+      try { const t = atob(m).replace(/\0/g, ''); if (/^[\x20-\x7e\s]+$/.test(t) && /[ .:]/.test(t)) out.push(t); } catch {}
+    }
+    return out;
+  };
+  const urls = s => {
+    const out = [];
+    for (const [m] of s.matchAll(/https?:\/\/[^\s"'`|<>)]+/gi)) { try { out.push(Object.assign(new URL(m), { typed: m.split('/')[2] })); } catch {} }
+    for (const m of s.matchAll(/\b(?:curl|wget|irm|iwr|mshta)\s+(?:-\S+\s+)*["']?((?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s"'`|)]*)?)/gi)) { try { out.push(Object.assign(new URL('http://' + m[1]), { typed: m[1].split('/')[0] })); } catch {} }
+    return out;
+  };
+  const where = u => /^(raw\.githubusercontent|github|gitlab|bitbucket)\./.test(u.host) ? u.host + '/' + u.pathname.split('/').slice(1, 3).join('/') : u.host;
+  // Every package an install command names. Runners such as npx take one, installers can take several.
+  const pkgsOf = s => {
+    const out = [];
+    for (const part of s.split(/&&|\|\||[;|\n]/)) {
+      const m = part.match(/\b(npx|bunx|uvx|(?:npm|pnpm|bun)\s+(?:exec|dlx|x)|yarn\s+dlx)\s+(.*)/i) || part.match(/\b((?:npm|pnpm|bun)\s+(?:i|install|add)|yarn\s+(?:global\s+)?add|(?:pip3?|pipx|uv\s+tool|uv\s+pip|cargo)\s+install)\s+(.*)/i);
+      if (m) {
+        const one = /^(?:npx|bunx|uvx)$|exec$|dlx$|x$/i.test(m[1]) || !/^\s*(?:sudo\s+)?(?:npm|pnpm|bun|yarn|pip|uv|cargo)/i.test(part);
+        let skip = false;
+        for (const w of m[2].split(/\s+/)) {
+          if (w === '#') break;
+          if (skip) { skip = false; continue; }
+          if (/^-/.test(w)) { skip = /^(?:--registry|--index-url|--extra-index-url|--index|--prefix|--filter|--from|-i|-r|-c|-C)$/.test(w); continue; }
+          // A web address or a GitHub shorthand such as someone/tool can be installed too.
+          const v = w.replace(/^["']|["']$/g, ''), n = /^(?:git\+)?https?:|^[\w-]+\/[\w.-]+$/.test(v) ? v : v.match(/^(?:@[\w.-]+\/)?[\w.-]+(?=$|["'@=<>~\[])/)?.[0];
+          if (n) out.push(n);
+          if (one) break;
+        }
+      }
+      // Homebrew and winget review what they list, so only a private tap (three parts) is worth a warning.
+      const tap = part.match(/\bbrew\s+install\s+(?:-\S+\s+)*([\w.-]+\/[\w.-]+\/[\w@.-]+)/i)?.[1];
+      if (tap) out.push(tap);
+    }
+    return out;
+  };
+  const has = (text, p) => p.words.some(w => new RegExp('(^|[^a-z])' + w + '([^a-z]|$)', 'i').test(text));
+  const owns = (p, u) => p.own?.some(d => u.host === d || u.host.endsWith('.' + d));
+  // Swaps look-alike letters for the ones they imitate, so c1aude and Cyrillic claude both read as claude.
+  const TWIN = { а: 'a', с: 'c', ԁ: 'd', е: 'e', і: 'i', ӏ: 'l', о: 'o', р: 'p', ѕ: 's', х: 'x', у: 'y', 0: 'o', 1: 'l' };
+  const plain = s => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[асԁеіӏорѕху01]/g, c => TWIN[c]).replace(/rn/g, 'm').replace(/vv/g, 'w');
+  const FULL = ['claude', 'anthropic', 'openai', 'chatgpt', 'ollama', 'homebrew', 'rustup', 'antigravity', 'opencode'];
+  // Long, distinctive names count anywhere in a host. Short ones need a boundary, or ngrok would look like grok.
+  const named = (host, p) => [host, plain(host)].some(h => has(h, p) || p.words.some(w => FULL.includes(w) && h.includes(w)));
+  // claude-code or claude-cli poses as the product itself. claude-code-router is more likely someone's add-on.
+  const poses = (pkg, p) => p.words.includes(pkg.toLowerCase()) || !pkg.toLowerCase().split('/').pop().split(/[-_.]/).some(w => w && !p.words.includes(w) && !['code', 'cli', 'ai', 'mcp', 'build', 'official', 'install', 'installer', 'setup', 'latest', 'app', 'desktop', 'download', 'mac', 'macos', 'windows', p.by.toLowerCase()].includes(w));
+  // An everyday word such as cursor only counts when the whole name reads like the product: cursor-cli, not react-cursor.
+  const reads = (text, p) => text.split(/[\/\s.]/).some(w => { const n = plain(w).replace(/^(?:get|try|install|download)(?=[a-z])/, ''); return n && has(n, p) && poses(n, p); });
+  const mentions = (title, p) => has(title, p) && (!p.common || /\b(?:install|cli|download|editor|ide|ai)\b/i.test(title));
+  const claims = pkg => LIST.find(p => !p.skip?.test(pkg) && (p.common ? pkg !== p.words[0] && has(pkg, p) && poses(pkg, p) : has(pkg, p)));
+  const NORMED = LIST.map(p => p.cmds.map(norm));
+  const forOS = (p, os) => p.cmds.find(c => os === 'win' ? /irm /.test(c) : !/irm |\.cmd/.test(c)) || os === 'win' && p.cmds.find(c => /^(?:winget|npm) /.test(c)) || p.cmds[0];
+
+  // Saves something first and opens it in the next step. "script" is the same trick as piping to a shell, "opens" is anything looser.
+  const twoSteps = flow => {
+    let saved = false, cloned = false, script = false, opens = false;
+    for (const part of flow.split(/&&|\|\||;/)) {
+      const p = part.trim().replace(/^sudo\s+/i, '');
+      if (saved && /^(?:(?:ba|z|da)?sh\s+[^-\s]|source\s|\S+\.(?:bat|cmd|exe|ps1|vbs)\b)/i.test(p)) script = true;
+      if ((saved || cloned) && /^(?:(?:ba|z|da)?sh\s|open\s|start\s|chmod\s|python3?\s|\.\/)/i.test(p)) opens = true;
+      if (/\bwget\s/i.test(p) || /\b(?:curl|iwr|irm)\b/i.test(p) && /\s-\w*o\s*\S|\s-\w*O\b|--output|--remote-name|-outfile|>\s*\S/i.test(p)) saved = true;
+      if (/\bgit\s+clone\b/i.test(p)) cloned = true;
+    }
+    return { script, opens };
+  };
+
+  // Returns null when the text is not an install command worth mentioning.
+  function compare(raw, { title = '', os = '' } = {}) {
+    // Padding with spaces shouldn't push a command past the length limit.
+    raw = raw && raw.length < 1e5 ? raw.replace(/[^\S\r\n]{9,}/g, ' ').replace(/[\r\n]{9,}/g, '\n') : '';
+    if (!raw || raw.length > 6000) return null;
+    // Hidden characters inside a command mean it isn't what it looks like, so it never counts as an exact match.
+    const hidden = /[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/.test(raw.trim());
+    const text = norm(raw), parts = lines(raw).map(norm), inside = decode(text), all = [text, ...inside].join(' ');
+    const exact = hidden ? -1 : LIST.findIndex((p, i) => NORMED[i].includes(text) || parts.length > 1 && parts.every(l => NORMED[i].includes(l)));
+    const base = { text, inside, pasted: '', official: '', product: null, command: '' };
+    const give = (p, more) => ({ ...base, product: p, official: p.pkg && !p.cmds.some(c => /https/.test(c)) ? p.pkg : where(urls(p.cmds[0])[0]), command: forOS(p, os), ...more });
+    const got = urls(all), flow = lines(raw).join(' ; '), pkgs = pkgsOf(flow);
+    const mine = n => LIST.some(p => p.cmds.some(c => pkgsOf(c).includes(n))), quiet = n => LIST.some(p => p.side?.includes(n) || p.scope && n.startsWith(p.scope) || p.org && n.startsWith(p.org + '/'));
+    // With several packages, the one that borrows a known name matters most.
+    const pkg = pkgs.find(n => !mine(n) && !quiet(n) && claims(n)) || pkgs.find(mine) || pkgs[0];
+    const pasted = got.length ? [...new Set(got.map(where))].join(', ') : pkg || '';
+    if (exact >= 0) return give(LIST[exact], { kind: 'official', pasted, official: pasted, also: LIST.find((p, i) => i !== exact && NORMED[i].includes(text))?.name });
+
+    const steps = twoSteps(flow);
+    const runs = /\|\s*(?:(?:sudo|env|command|exec|nohup)\s+|-\S+\s+|\w+=(?:"[^"]*"|'[^']*'|[^\s"']*)\s+)*(?:\S*\/)?(?:ba|z|da|k|fi)?sh\b|\b(?:ba|z)?sh\s+-c\b|\b(?:ba|z)?sh\s+<\(|(?:\b(?:eval|source)|(?:^|\s)\.)\s+["']?(?:\$\(|<\()\s*(?:curl|wget)\b|\biex\b(?!\s+-S)|invoke-expression|\[scriptblock\]::create|\bmshta\b|\bmsiexec\b[^|;&]*https?:|\|\s*(?:cmd|source)\b|\|\s*(?:\S*\/)?(?:python[\d.]*|node|perl|ruby|php|osascript)\b(?!\s+(?:-\S+\s+)*-\w*[cemnpr]\b)|\|\s*python.*\bexec\(|\bexec\(.*(?:urlopen|b64decode)/i.test(all)
+      || steps.script;
+    const later = steps.opens;
+    const decodes = /base64\s+(?:-d|-D|--decode)|xxd\s+-r|frombase64string|b64decode/i.test(text), power = /powershell|pwsh/i.test(text);
+    const hides = runs && decodes || power && inside.length > 0 && /\s-e(?:c|nc|ncodedcommand)?\s/i.test(text);
+    const trick = /\bmshta\b\s+["']?https?:|\brundll32\b\s+["']?\\\\|\bcertutil\b.*-urlcache|\bregsvr32\b.*https?:|\bfinger\b\s+\S*@\S+.*\|\s*cmd\b/i.test(all) || power && /-w(?:indowstyle)?\s+h/i.test(text);
+    if (hides || trick) return { ...base, kind: 'danger', pasted, why: hides ? 'It hides what it really does.' : 'It opens a program from the internet without showing you.' };
+
+    const mcp = /\bclaude\s+mcp\s+add\b/i.test(text) && got.length > 0;
+    if (!((runs || later) && got.length) && !mcp && !pkg) return null;
+
+    const official = got.length && LIST.find(p => { const ok = p.cmds.flatMap(urls).map(u => u.host + u.pathname); return got.every(u => ok.includes(u.host + u.pathname.replace(/\/\d+\.\d+\.\d+(?=\/)/, ''))); });
+    if (official) return give(official, { kind: 'changed', pasted });
+    if (pkg && !got.length) {
+      const real = LIST.find(p => p.cmds.some(c => pkgsOf(c).includes(pkg)));
+      if (real) return give(real, { kind: 'changed', pasted });
+      if (quiet(pkg)) return null;
+    }
+    // Same package, but downloaded from somewhere other than the usual registry.
+    if (pkg && /(?:--registry|index-url|--index|\s-i)[= ]/i.test(text)) {
+      const p = LIST.find(p => p.cmds.some(c => pkgsOf(c).includes(pkg)));
+      if (p) return got.every(u => ['registry.npmjs.org', 'pypi.org'].includes(u.host)) ? give(p, { kind: 'changed', pasted: pkg }) : give(p, { kind: 'unknown', pasted, mirror: true });
+      const q = claims(pkg);
+      return q && !quiet(pkg) ? give(q, poses(pkg, q) ? { kind: 'different', pasted: pkg + ' from ' + pasted } : { kind: 'addon', pasted: pkg, official: '', command: '' }) : null;
+    }
+    const target = got.length ? got.map(u => u.host + u.pathname).join(' ') + (mcp ? ' ' + text.replace(/\bclaude\b/i, '') : '') : pkg;
+    const like = LIST.find(p => got.length && got.every(u => owns(p, u))) || LIST.find(p => {
+      if (p.skip && (got.length ? got.every(u => p.skip.test(u.host + u.pathname)) : p.skip.test(pkg))) return false;
+      if (p.common) return got.length ? reads(target + ' ' + got.map(u => u.typed).join(' '), p) : claims(pkg) === p;
+      return has(target, p) || got.some(u => named(u.typed, p));
+    });
+    if (like && got.length && got.every(u => u.protocol === 'https:' && (owns(like, u) || like.cmds.flatMap(urls).some(o => where(o) === where(u))))) return give(like, { kind: 'page', pasted });
+    const theirs = like?.org && got.length && got.every(u => u.protocol === 'https:' && ['github.com', 'raw.githubusercontent.com'].includes(u.host) && u.pathname.split('/')[1].toLowerCase() === like.org.toLowerCase());
+    if (theirs) return null;
+    if (like && !got.length && !poses(pkg, like)) return give(like, { kind: 'addon', pasted, official: '', command: '' });
+    if (like) return give(like, { kind: 'different', pasted, ...(like.pkg && !got.length ? { official: like.pkg, command: `npm install -g ${like.pkg}` } : {}) });
+    if ((pkg && !got.length) || !(runs || mcp)) return null;
+    const onPage = LIST.find(p => mentions(title, p));
+    if (onPage) return give(onPage, { kind: 'unknown', pasted });
+    return { ...base, kind: 'unknown', pasted };
+  }
+
+  // For someone who pastes a web address instead of a command. Only the website and the extension's own window use this.
+  function link(raw) {
+    const s = (raw || '').trim();
+    if (s.length > 2000 || !/^(?:https?:\/\/)?[^\s\/@:]+\.[^\s\/@:.]{2,}(?::\d+)?(?:[\/?#]\S*)?$/i.test(s)) return null;
+    if (/^[^\/?#]+\.(?:dmg|exe|pkg|msi|deb|rpm|bat|cmd|txt|pdf|json)$/i.test(s)) return null;
+    let u;
+    try { u = new URL(/^https?:/i.test(s) ? s : 'https://' + s); } catch { return null; }
+    const typed = s.replace(/^https?:\/\//i, '').split(/[\/?#]/)[0], first = u.pathname.split('/')[1].toLowerCase();
+    const give = (p, kind) => ({ kind, link: true, inside: [], text: s, pasted: typed, official: p?.own[0] || '', product: p, command: '' });
+    if (u.host === 'github.com') {
+      const p = LIST.find(p => p.org?.toLowerCase() === first || p.pages?.test(u.host + u.pathname));
+      if (p) return give(p, 'site');
+      const q = LIST.find(p => !p.skip?.test(u.host + u.pathname) && (p.common ? reads(u.pathname, p) : has(u.pathname, p)));
+      return q ? { ...give(q, 'fork'), pasted: where(u), official: 'github.com/' + q.org } : give(null, 'unlisted');
+    }
+    const p = LIST.find(p => owns(p, u));
+    if (p) return give(p, p.users?.test(u.host + u.pathname) ? 'shared' : u.protocol === 'https:' ? 'site' : 'unlisted');
+    const q = LIST.find(p => !p.skip?.test(u.host + u.pathname) && (p.common ? reads(typed, p) : named(typed, p)));
+    return give(q || null, q ? 'lookalike' : 'unlisted');
+  }
+
+  // Someone who only knows the tool's name gets its official command.
+  function asked(raw, { os = '' } = {}) {
+    if (!raw || raw.length > 80) return null;
+    const s = raw.toLowerCase().replace(/\b(?:how|to|do|can|i|install|installing|download|get|set|up|setup|the|official|command|for|on|my|a|mac|macos|windows|linux)\b|[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    const p = LIST.find(p => [p.name.toLowerCase(), p.name.toLowerCase().replace(/ (?:cli|build|mcp)$/, ''), p.name.toLowerCase() + ' cli', ...p.words].includes(s));
+    return p ? { kind: 'name', inside: [], text: raw, pasted: '', official: '', product: p, command: forOS(p, os) } : null;
+  }
+
+  // People also paste a whole message with an address in it. The most worrying address decides the answer,
+  // and a good address says nothing good about a command around it.
+  function look(raw, o) {
+    const r = compare(raw, o) || link(raw) || asked(raw, o);
+    if (r || !raw || raw.length > 6000) return r;
+    const busy = /[|;&`$\\]|\b(?:sudo|git|sh|bash|zsh|powershell|cmd|npm|npx|pip3?|brew|winget|install|chmod|rm|mv|python3?|node)\s/i.test(raw);
+    const found = [...new Set([...raw.matchAll(/https?:\/\/[^\s"'<>`|，。！？、；：（）]+/gi)].map(m => m[0]).concat(busy ? [] : raw.split(/[\s"'<>`|，。！？、；：（）]+/)))]
+      .map(w => link(w.replace(/[.,;:!?)\]]+$/, ''))).filter(Boolean);
+    return found.find(l => l.kind === 'lookalike') || found.find(l => ['shared', 'fork'].includes(l.kind)) || (!busy && found.length && found.every(l => l.kind === 'site') ? found[0] : null);
+  }
+
+  // Shared wording, so the extension and the website always say the same thing.
+  function say(r) {
+    const n = r.product?.name, note = r.product?.note ? ' ' + r.product.note : '';
+    return {
+      official: { tone: 'ok', head: `This is the official ${n} command`, line: `It matches ${r.product?.by}’s own instructions word for word.${r.also ? ` ${r.also} now installs this way too.` : ''}` },
+      different: { tone: 'stop', head: `This isn’t the official ${n} command`, line: `It uses the ${n} name but comes from somewhere else. Don’t paste it.${note}` },
+      danger: { tone: 'stop', head: 'Don’t run this', line: `${r.why} No real website needs you to do that.` },
+      changed: { tone: 'ask', head: 'Close, but not the same', line: `The ${/^[\w-]+\.[\w.-]+/.test(r.pasted) ? 'address' : 'package'} is ${r.product?.by}’s. The rest isn’t the same as the guide, which is normal if you chose a version or an extra option.` },
+      page: { tone: 'ask', head: 'Right site, wrong address', line: `It uses ${r.pasted}, but not the address in ${r.product?.by}’s guide.${note || ' It could be a typo or a different page.'}` },
+      addon: { tone: 'ask', head: `This isn’t ${n} itself`, line: `It uses the ${n} name, so it may be someone else’s add-on. Check who made it first.` },
+      site: { tone: 'ok', head: `This address is ${r.product?.by}’s`, line: `${r.pasted} is on our list for ${r.product?.by}. If you copy a command there, paste it here too.` },
+      shared: { tone: 'ask', head: 'Anyone can publish here', line: `The site is ${r.product?.by}’s, but a page like this is made by one of its users. Don’t run a command from it.` },
+      lookalike: { tone: 'stop', head: `Not a known ${r.product?.by} address`, line: `It uses the ${n} name, but it isn’t on our list. Don’t install anything from it.` },
+      name: { tone: 'ok', head: `Here’s the official ${n} command`, line: `It comes from ${r.product?.by}’s own instructions.${note}` },
+      fork: { tone: 'ask', head: `This GitHub page isn’t ${r.product?.by}’s`, line: 'It may be a copy or someone else’s add-on. Check who made it first.' },
+      unlisted: { tone: 'ask', head: 'This one isn’t on our list', line: 'We can’t say if it’s real. That doesn’t mean it’s fake.' },
+      unknown: { tone: 'ask', head: 'We don’t know this one', line: r.mirror ? `It installs ${n}, but downloads it from ${r.pasted}.` : n ? `This page mentions ${n}, but the command downloads from ${r.pasted}.` : `It downloads from ${r.pasted} and runs right away.` }
+    }[r.kind];
+  }
+  root.BYI = { compare, link, look, say, LIST, CHECKED };
+})(globalThis);

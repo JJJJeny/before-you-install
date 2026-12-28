@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Verify Before You Install</title>
+<style>:root{color-scheme:light dark}body{font:16px/1.55 system-ui,sans-serif;max-width:900px;margin:0 auto;padding:28px 20px 60px}h1{line-height:1.2}h2{margin:36px 0 6px}h3{margin:22px 0 4px}code{font:14px/1.5 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}li{margin:6px 0}table{width:100%;border-collapse:collapse}td,th{text-align:left;vertical-align:top;padding:8px 8px 8px 0;border-bottom:1px solid #8886}.no{color:#c4122f;font-weight:700}textarea{width:100%;min-height:80px;font:14px/1.5 ui-monospace,Menlo,monospace;padding:10px;box-sizing:border-box}</style>
+<h1>Verify Before You Install</h1>
+<p>This page runs the extension's own comparison code, <code>extension/core.js</code>. It makes no network requests.</p>
+<h2>1. Is the list right?</h2><p>Open each guide and find the same command. Type the address yourself or search for it if you don't want to trust these links. Tick what you've checked.</p><div id="list"></div>
+<h2>2. Does the comparison work?</h2><p id="sum"></p><table><thead><tr><th>Text copied</th><th>Expected</th><th>Got</th></tr></thead><tbody id="t"></tbody></table>
+<h2>3. Try to fool it</h2><p>Paste anything. Change one letter of a real command and see what it says.</p><textarea id="c" aria-label="Command to test"></textarea><p id="o" aria-live="polite"></p>
+<script src="extension/core.js"></script><script src="tests.js"></script><script>
+const el=(t,x)=>{const e=document.createElement(t);if(x)e.textContent=x;return e};
+for(const p of BYI.LIST){const h=el('h3',p.name+', by '+p.by+' '),a=el('a','Open guide');a.href=p.guide;a.target='_blank';a.rel='noopener noreferrer';h.append(a);const u=el('ul');u.style.listStyle='none';u.style.padding=0;for(const c of p.cmds){const l=el('li'),b=el('label'),i=el('input');i.type='checkbox';b.append(i,' ',el('code',c));l.append(b);u.append(l)}list.append(h,u)}
+const T=TESTS.map(([,c,k])=>[c,k]);
+let n=0;for(const [c,w] of T){const g=BYI.look(c)?.kind||'silent',r=el('tr'),d=el('td');if(g===w)n++;d.append(el('code',c.replace('\u200b','[hidden character]')));const x=el('td',g);if(g!==w)x.className='no';r.append(d,el('td',w),x);t.append(r)}
+sum.textContent=n+' of '+T.length+' behave as expected.';
+c.oninput=()=>{const r=BYI.look(c.value);o.textContent=!c.value.trim()?'':r?BYI.say(r).head+'. '+BYI.say(r).line:'Silent: not something it checks.'};
+</script></html>
