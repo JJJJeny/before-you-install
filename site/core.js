@@ -291,6 +291,8 @@
   // People also paste a whole message with an address in it. The most worrying address decides the answer,
   // and a good address says nothing good about a command around it.
   function look(raw, o) {
+    // Commands copied from Markdown or a chat often keep their backticks.
+    if (raw && raw.length <= 6000) raw = raw.trim().replace(/^(`{1,3})(?:[\w-]*\r?\n)?([^`]+)\1$/, '$2').trim();
     const r = compare(raw, o) || link(raw, o) || asked(raw, o);
     if (r || !raw || raw.length > 6000) return r;
     const busy = /[|;&`$\\]|\b(?:sudo|git|sh|bash|zsh|powershell|cmd|npm|npx|pip3?|brew|winget|install|chmod|rm|mv|python3?|node)\s/i.test(raw);

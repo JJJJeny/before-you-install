@@ -223,7 +223,7 @@ globalThis.TESTS = [
   ["user: beginner","curl \u2013fsSL https://claude.ai/install.sh | bash","changed"],
   ["user: beginner","curl\u00a0-fsSL https://claude.ai/install.sh\u00a0| bash","official"],
   ["user: beginner","\u8bf7\u5728\u7ec8\u7aef\u8fd0\u884c\uff1acurl -fsSL https://claude.ai/install.sh | bash","changed"],
-  ["user: beginner","```bash\ncurl -fsSL https://claude.ai/install.sh | bash\n```","changed"],
+  ["user: beginner","```bash\ncurl -fsSL https://claude.ai/install.sh | bash\n```","official"],
   ["user: beginner","npm install -g \\\n  @openai/codex","official"],
   ["user: beginner","npm install --global @openai/codex","official"],
   ["user: beginner","npm install -g @anthropic-ai/claude-code@2.0.1","changed"],
@@ -643,5 +643,9 @@ globalThis.TESTS = [
   ["near a reported one","https://example.squarespace.com","unlisted"],
   ["near a reported one","https://notuse-code.com","unlisted"],
   ["near a reported one","https://community.chocolatey.org","unlisted"],
-  ["near a reported one","https://it.com","unlisted"]
+  ["near a reported one","https://it.com","unlisted"],
+  ["with backticks","`npm install -g @openai/codex`","official"],
+  ["with backticks","`https://claude-code-fast.dev`","lookalike"],
+  ["with backticks","`codex`","name"],
+  ["with backticks","`curl https://claude.ai/install.sh` | bash","changed"]
 ];
