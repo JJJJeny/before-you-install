@@ -77,7 +77,9 @@
   // Every package an install command names. Runners such as npx take one, installers can take several.
   const pkgsOf = s => {
     const out = [];
-    for (const part of s.split(/&&|\|\||[;|\n]/)) {
+    for (let part of s.split(/&&|\|\||[;|\n]/)) {
+      // Options can come before the word install: npm --registry https://... install name
+      part = part.replace(/\b(npm|pnpm|bun|yarn|pip3?|uv)((?:\s+--?[\w-]+(?:=\S+|\s+[^\s-]\S*)?){1,6})\s+(i|install|add|exec|dlx)(?=\s)/i, '$1 $3$2');
       const m = part.match(/\b(npx|bunx|uvx|(?:npm|pnpm|bun)\s+(?:exec|dlx|x)|yarn\s+dlx)\s+(.*)/i) || part.match(/\b((?:npm|pnpm|bun)\s+(?:i|install|add)|yarn\s+(?:global\s+)?add|(?:pip3?|pipx|uv\s+tool|uv\s+pip|cargo)\s+install)\s+(.*)/i);
       if (m) {
         const one = /^(?:npx|bunx|uvx)$|exec$|dlx$|x$/i.test(m[1]) || !/^\s*(?:sudo\s+)?(?:npm|pnpm|bun|yarn|pip|uv|cargo)/i.test(part);
@@ -209,6 +211,9 @@
   const SH = '(?:\\S*\\/)?(?:ba|z|da|k|fi)?sh', ARGS = '(?:\\s+["\']?[\\w.@=:/,+-]*["\']?)*';
   const FETCH = /^(?:curl|wget|irm|iwr|invoke-restmethod|invoke-webrequest)(?:\.exe)?(?:\s+(?:-[fsSLOqv]+o?|-O-|-qO-|-o|-O|-uri|-outfile|-usebasicparsing|--(?:fail|silent|show-error|location|output|remote-name|quiet|compressed|tlsv1\.[23]|retry|proto|proto-default|progress-bar)|["']?=?https["']?|\d+))*(?:\s+["']?[^\s"'$`<>()-][^\s"'$`<>()]*["']?|\s+(?:-o|-O|--output|-outfile)\s+["']?[^\s"'`<>()]+["']?|\s+-(?:[fsSLOqv]+|usebasicparsing)|\s+>\s*["']?[^\s"'`<>()]+["']?|\s+2>&1|\s+-)*$/i;
   const RUN = new RegExp(`^(?:sudo\\s+(?:-\\w+\\s+)*)?(?:env\\s+)?${ENV}(?:${SH}(?:\\s+-[elsux]+|\\s+--)*(?:\\s+-s${ARGS})?|iex|invoke-expression|tee(?:\\s+[\\w./~-]+)?)$`, 'i');
+  // Well-known public copies of the npm and Python registries. Not official, but not a warning either.
+  const MIRRORS = ['registry.npmmirror.com', 'pypi.tuna.tsinghua.edu.cn', 'mirrors.aliyun.com', 'registry.yarnpkg.com'];
+  const STARTUP = /(?:>|\s-\w*o|--output|-outfile|(?:^|\|)\s*(?:sudo\s+)?tee)\s*(?:-a\s+)?["']?(?:\S*\/)?\.(?:zshrc|zshenv|zprofile|zlogin|bashrc|bash_profile|bash_login|profile|ssh\/\S+)\b/i;
   const INNER = new RegExp(`^(?:sudo\\s+(?:-\\w+\\s+)*)?(?:env\\s+)?${ENV}(?:${SH}(?:\\s+-c)?|eval|source|\\.|iex)\\s+FETCHED${ARGS}$`, 'i');
   // Words around the command in a pasted message aren't commands.
   const prose = c => (/^[A-Z\u0080-\uffff\d]/.test(c) || /[:.!?]$/.test(c)) && /\s|[\u3000-\uffff]/.test(c) && !/[<>$`\\*~\/]|\s-\w|^\w+-\w/.test(c)
@@ -224,10 +229,16 @@
     flow = flow.replace(/^`([^`]*)`/, (m, x) => FETCH.test(x.trim()) ? x : m);
     if (bad) return bad;
     const known = p.cmds.concat(p.more || []).flatMap(c => split(norm(c)));
+    let fetched = 0, ran = 0;
     for (let part of split(flow)) {
       // "Run this: curl ..." in a message, or RUN in a Dockerfile.
       part = part.replace(/^(?:RUN\s+|[^"'$`]*[:：]\s*)(?=(?:curl|wget|irm|iwr|npm|npx|pnpm|bun|yarn|pip3?|uv|sudo)\s)/, '').replace(/\s#[^"'$`]*$/, '');
       const c = part.replace(/^sudo\s+(?:-[EH]+\s+)?/i, '').replace(/^&\s*/, '');
+      // Saving over a file the terminal opens by itself, such as ~/.zshrc, runs it later without asking.
+      if (STARTUP.test(c)) return part;
+      if (/^(?:curl|wget|irm|iwr|invoke-(?:rest|web))/i.test(c)) fetched++;
+      // One download runs once. A second shell runs something else.
+      else if (RUN.test(part) && !/^(?:sudo\s.*)?tee\b/i.test(part) && ++ran > Math.max(fetched, 1)) return part;
       if (/^#|^```\w*$/.test(c) || known.includes(norm(c)) || RUN.test(part) || INNER.test(part)) continue;
       if (/^(?:curl|wget|irm|iwr|invoke-)/i.test(c) && FETCH.test(c)) {
         for (const m of c.matchAll(/(?:-outfile|--output|\s-\w*o(?!utf)|\s>)\s*(["']?[^\s"']+["']?)/gi)) saved.add(name(m[1]));
@@ -269,7 +280,7 @@
     const steps = twoSteps(flow);
     const runs = /\|\s*(?:(?:sudo|env|command|exec|nohup)\s+|-\S+\s+|\w+=(?:"[^"]*"|'[^']*'|[^\s"']*)\s+)*(?:\S*\/)?(?:ba|z|da|k|fi)?sh\b|\b(?:ba|z)?sh\s+-c\b|\b(?:ba|z)?sh\s+<\(|(?:\b(?:eval|source)|(?:^|\s)\.)\s+["']?(?:\$\(|<\()\s*(?:curl|wget)\b|\biex\b(?!\s+-S)|invoke-expression|\[scriptblock\]::create|\bmshta\b|\bmsiexec\b[^|;&]*https?:|\|\s*(?:cmd|source)\b|\|\s*(?:\S*\/)?(?:python[\d.]*|node|perl|ruby|php|osascript)\b(?!\s+(?:-\S+\s+)*-\w*[cemnpr]\b)|\|\s*python.*\bexec\(|\bexec\(.*(?:urlopen|b64decode)/i.test(all)
       || steps.script;
-    const later = steps.opens;
+    const later = steps.opens || STARTUP.test(text);
     const decodes = /base64\s+(?:-d|-D|--decode)|xxd\s+-r|frombase64string|b64decode/i.test(text), power = /powershell|pwsh/i.test(text);
     const hides = runs && decodes || power && inside.length > 0 && /\s-e(?:c|nc|ncodedcommand)?\s/i.test(text);
     const trick = /\bmshta\b\s+["']?https?:|\brundll32\b\s+["']?\\\\|\bcertutil\b.*-urlcache|\bregsvr32\b.*https?:|\bfinger\b\s+\S*@\S+.*\|\s*cmd\b/i.test(all) || power && /-w(?:indowstyle)?\s+h/i.test(text);
@@ -284,8 +295,10 @@
     if (fake) return fake.p ? give(fake.p, { kind: 'different', pasted, report: fake.rep }) : { ...base, kind: 'different', pasted, report: fake.rep };
 
     const official = got.length && LIST.find(p => { const ok = p.cmds.flatMap(urls).map(u => u.host + u.pathname); return got.every(u => ok.includes(u.host + u.pathname.replace(/\/\d+\.\d+\.\d+(?=\/)/, ''))); });
+    // Two official commands copied together.
+    const both = !official && got.length > 1 && got.every(u => LIST.some(p => p.cmds.flatMap(urls).some(o => o.host + o.pathname === u.host + u.pathname))) && LIST.find(p => p.cmds.flatMap(urls).some(o => o.host + o.pathname === got[0].host + got[0].pathname));
     const plus = (p, more) => { const x = added(flow, p, n => mine(n) || quiet(n)); return give(p, x ? { kind: 'different', pasted: x.length > 90 ? x.slice(0, 90) + '…' : x, official: '', added: true } : more); };
-    if (official) return plus(official, { kind: 'changed', pasted });
+    if (official || both) return plus(official || both, { kind: 'changed', pasted });
     if (pkg && !got.length) {
       const real = LIST.find(p => p.cmds.some(c => pkgsOf(c).includes(pkg)));
       if (real) return plus(real, { kind: 'changed', pasted });
@@ -294,7 +307,7 @@
     // Same package, but downloaded from somewhere other than the usual registry.
     if (pkg && /(?:--registry|index-url|--index|\s-i)[= ]/i.test(text)) {
       const p = LIST.find(p => p.cmds.some(c => pkgsOf(c).includes(pkg)));
-      if (p) return got.every(u => ['registry.npmjs.org', 'pypi.org'].includes(u.host)) ? give(p, { kind: 'changed', pasted: pkg }) : give(p, { kind: 'unknown', pasted, mirror: true });
+      if (p) return got.every(u => ['registry.npmjs.org', 'pypi.org'].includes(u.host)) ? give(p, { kind: 'changed', pasted: pkg }) : plus(p, { kind: got.every(u => MIRRORS.includes(u.host)) ? 'unknown' : 'different', pasted, mirror: true });
       const q = claims(pkg);
       return q && !quiet(pkg) ? give(q, poses(pkg, q) ? { kind: 'different', pasted: pkg + ' from ' + pasted } : { kind: 'addon', pasted: pkg, official: '', command: '' }) : null;
     }
@@ -361,6 +374,7 @@
   // Shared wording, so the extension and the website always say the same thing.
   function say(r) {
     if (r.added) return { tone: 'stop', head: 'Something was added to this command', line: `It starts like the official ${r.product.name} command, but then it does something else. Don’t run it unless you know why.` };
+    if (r.mirror && r.kind === 'different') return { tone: 'stop', head: 'Right name, wrong source', line: `It asks for ${r.product.name} but downloads it from ${r.pasted}. Don’t run it unless that is your company’s own source.` };
     if (r.report) return { tone: 'stop', head: 'Reported as fake', line: `A ${r.report.by} report from ${r.report.date} names this address. Don’t run or install anything from it.` };
     const n = r.product?.name, note = r.product?.note ? ' ' + r.product.note : '';
     return {
