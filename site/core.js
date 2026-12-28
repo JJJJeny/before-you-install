@@ -257,14 +257,14 @@
   }
 
   // For someone who pastes a web address instead of a command. Only the website and the extension's own window use this.
-  function link(raw) {
+  function link(raw, { os = '' } = {}) {
     const s = (raw || '').trim();
     if (s.length > 2000 || !/^(?:https?:\/\/)?[^\s\/@:]+\.[^\s\/@:.]{2,}(?::\d+)?(?:[\/?#]\S*)?$/i.test(s)) return null;
     if (/^[^\/?#]+\.(?:dmg|exe|pkg|msi|deb|rpm|bat|cmd|txt|pdf|json)$/i.test(s)) return null;
     let u;
     try { u = new URL(/^https?:/i.test(s) ? s : 'https://' + s); } catch { return null; }
     const typed = s.replace(/^https?:\/\//i, '').split(/[\/?#]/)[0], first = u.pathname.split('/')[1].toLowerCase();
-    const give = (p, kind) => ({ kind, link: true, inside: [], text: s, pasted: typed, official: p?.own[0] || '', product: p, command: '' });
+    const give = (p, kind) => ({ kind, link: true, inside: [], text: s, pasted: typed, official: p?.own[0] || '', product: p, command: kind === 'lookalike' && p ? forOS(p, os) : '' });
     const fake = reported(u);
     if (fake) return { ...give(fake.p, 'lookalike'), report: fake.rep };
     if (u.host === 'github.com') {
@@ -291,31 +291,31 @@
   // People also paste a whole message with an address in it. The most worrying address decides the answer,
   // and a good address says nothing good about a command around it.
   function look(raw, o) {
-    const r = compare(raw, o) || link(raw) || asked(raw, o);
+    const r = compare(raw, o) || link(raw, o) || asked(raw, o);
     if (r || !raw || raw.length > 6000) return r;
     const busy = /[|;&`$\\]|\b(?:sudo|git|sh|bash|zsh|powershell|cmd|npm|npx|pip3?|brew|winget|install|chmod|rm|mv|python3?|node)\s/i.test(raw);
     const found = [...new Set([...raw.matchAll(/https?:\/\/[^\s"'<>`|，。！？、；：（）]+/gi)].map(m => m[0]).concat(busy ? [] : raw.split(/[\s"'<>`|，。！？、；：（）]+/)))]
-      .map(w => link(w.replace(/[.,;:!?)\]]+$/, ''))).filter(Boolean);
+      .map(w => link(w.replace(/[.,;:!?)\]]+$/, ''), o)).filter(Boolean);
     return found.find(l => l.kind === 'lookalike') || found.find(l => ['shared', 'fork'].includes(l.kind)) || (!busy && found.length && found.every(l => l.kind === 'site') ? found[0] : null);
   }
 
   // Shared wording, so the extension and the website always say the same thing.
   function say(r) {
-    if (r.report) return { tone: 'stop', head: 'Reported as fake', line: `A ${r.report.by} report from ${r.report.date} names this address. Don’t run or install anything from it.` };
+    if (r.report) return { tone: 'stop', head: 'Reported as fake', line: `${r.report.by} reported this address in ${r.report.date}. Don’t run or install anything from it.` };
     const n = r.product?.name, note = r.product?.note ? ' ' + r.product.note : '';
     return {
       official: { tone: 'ok', head: `This is the official ${n} command`, line: `It matches ${r.product?.by}’s own instructions word for word.${r.also ? ` ${r.also} now installs this way too.` : ''}` },
-      different: { tone: 'stop', head: `This isn’t the official ${n} command`, line: `It uses the ${n} name but comes from somewhere else. Don’t paste it.${note}` },
+      different: { tone: 'stop', head: `This isn’t the official ${n} command`, line: `It uses the ${n} name but comes from somewhere else. Don’t run it.${note}` },
       danger: { tone: 'stop', head: 'Don’t run this', line: `${r.why} No real website needs you to do that.` },
       changed: { tone: 'ask', head: 'Close, but not the same', line: `The ${/^[\w-]+\.[\w.-]+/.test(r.pasted) ? 'address' : 'package'} is ${r.product?.by}’s. The rest isn’t the same as the guide, which is normal if you chose a version or an extra option.` },
       page: { tone: 'ask', head: 'Right site, wrong address', line: `It uses ${r.pasted}, but not the address in ${r.product?.by}’s guide.${note || ' It could be a typo or a different page.'}` },
       addon: { tone: 'ask', head: `This isn’t ${n} itself`, line: `It uses the ${n} name, so it may be someone else’s add-on. Check who made it first.` },
       site: { tone: 'ok', head: `This address is ${r.product?.by}’s`, line: `${r.pasted} is on our list for ${r.product?.by}. If you copy a command there, paste it here too.` },
       shared: { tone: 'ask', head: 'Anyone can publish here', line: `The site is ${r.product?.by}’s, but a page like this is made by one of its users. Don’t run a command from it.` },
-      lookalike: { tone: 'stop', head: `Not a known ${r.product?.by} address`, line: `It uses the ${n} name, but it isn’t on our list. Don’t install anything from it.` },
+      lookalike: { tone: 'stop', head: `Don’t trust this ${n} address`, line: `It borrows the name, but the real one is ${r.official}. Don’t install anything from it.` },
       name: { tone: 'ok', head: `Here’s the official ${n} command`, line: `It comes from ${r.product?.by}’s own instructions.${note}` },
       fork: { tone: 'ask', head: `This GitHub page isn’t ${r.product?.by}’s`, line: 'It may be a copy or someone else’s add-on. Check who made it first.' },
-      unlisted: { tone: 'ask', head: 'This one isn’t on our list', line: 'We can’t say if it’s real. That doesn’t mean it’s fake.' },
+      unlisted: { tone: 'ask', head: 'We don’t know this one', line: 'It could be fine or fake, so don’t run anything from it yet.' },
       unknown: { tone: 'ask', head: 'We don’t know this one', line: r.mirror ? `It installs ${n}, but downloads it from ${r.pasted}.` : n ? `This page mentions ${n}, but the command downloads from ${r.pasted}.` : `It downloads from ${r.pasted} and runs right away.` }
     }[r.kind];
   }

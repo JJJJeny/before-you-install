@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "minimum_chrome_version": "119",
   "name": "Before You Install",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Copy an install command and see right away if it is the official one. Works on your computer. Nothing you copy is sent anywhere.",
   "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
   "action": { "default_popup": "popup.html", "default_title": "Before You Install" },
