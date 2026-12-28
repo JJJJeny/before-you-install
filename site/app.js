@@ -44,17 +44,17 @@ const tools=()=>{const d=el('div','','pick');for(const p of BYI.LIST){const b=el
 // Browsers without field-sizing need the height set by hand.
 const fit=()=>{$('x').hidden=!box.value;if(!CSS.supports('field-sizing','content')){box.style.height='';box.style.height=box.scrollHeight+'px'}};
 const reset=()=>{last='';ans();$('more').replaceChildren();$('rate').hidden=true};
-// how: 'paste', 'enter' and 'pick' are finished on purpose. 'type' may still be half a word, so it stays quiet until there's an answer.
+// how: 'paste', 'enter' and 'pick' are finished on purpose. 'type' may still be half a word, so without an answer it waits for a longer pause, and that one isn't counted.
 const check=how=>{clearTimeout(timer);clearTimeout(later);fit();const c=box.value.trim();if(!c)return reset();if(c===last&&how!=='enter')return;
 const r=BYI.look(c,{os});
-if(!r&&how==='type')return reset();
+if(!r&&how==='type'){reset();later=setTimeout(()=>check('pause'),1200);return}
 last=c;$('more').replaceChildren();$('rate').hidden=true;
 if(r){const take=t=>copy(t).then(done=>{if(done&&WARN.includes(r.kind))once('helped',r.product?.name||'');return done});
 ans(BYIPanel.build(r,r.kind==='danger'?null:take,null,'pasted'));if(WARN.includes(r.kind))$('more').append(link('Already ran it? Do this now','#ran'));else if(['unknown','unlisted'].includes(r.kind))tools();ask();
 if(how==='type')later=setTimeout(()=>count(c,r),2000);else count(c,r)}
-else if(/https?:\/\/|\b(npm|npx|pnpm|yarn|pip3?|pipx|uvx?|bunx?|brew|winget|choco|scoop|cargo|docker|claude mcp|install)\b/i.test(c)){const what=c.replace(/^\s*(sudo\s+)?\S+/,''),p=BYI.LIST.find(p=>new RegExp('\\s'+p.name+'(@\\S+)?(\\s|$)','i').test(what));note(p?`This mentions ${p.name}, but it isn’t an official command we know. Pick ${p.name} below to get that one.`:'This isn’t one of the tools we know, so we can’t say if it’s real.');tools();count(c)}
-else{note('This doesn’t look like a command or a link, so we can’t check it.');tools()}
-const y=$('ans').getBoundingClientRect();if(how!=='type'&&(y.top<80||y.top>innerHeight-220))$('check').querySelector('.box').scrollIntoView({block:'start'})};
+else if(/https?:\/\/|\b(npm|npx|pnpm|yarn|pip3?|pipx|uvx?|bunx?|brew|winget|choco|scoop|cargo|docker|claude mcp|install)\b/i.test(c)){const what=c.replace(/^\s*(sudo\s+)?\S+/,''),p=BYI.LIST.find(p=>new RegExp('\\s'+p.name+'(@\\S+)?(\\s|$)','i').test(what));note(p?`This mentions ${p.name}, but it isn’t an official command we know. Pick ${p.name} below to get that one.`:'This isn’t one of the tools we know, so we can’t say if it’s real.');tools();if(how!=='pause')count(c)}
+else{note(/^[\w.-]+( [\w.-]+)?$/.test(c)?'We don’t know this one.':'This doesn’t look like a command or a link.');tools()}
+const y=$('ans').getBoundingClientRect();if(!['type','pause'].includes(how)&&(y.top<80||y.top>innerHeight-220))$('check').querySelector('.box').scrollIntoView({block:'start'})};
 $('x').onclick=()=>{box.value='';check();box.focus()};
 box.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();check('enter')}});
 // Pasting works anywhere on the page. Over an answer, it starts a new check instead of adding to the old text.
