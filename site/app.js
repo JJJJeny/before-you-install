@@ -21,7 +21,7 @@ const more=el('tr','','proof'),cell=el('td'),l=el('dl');more.hidden=true;cell.co
 // "See how we checked" in an answer opens that tool's row.
 // Jumps are done here, not by the browser, because Safari's smooth scrolling can stop halfway.
 const mark=t=>{for(const m of document.querySelectorAll('.proof')){const on=m.previousSibling===t;m.hidden=!on;m.previousSibling.classList.toggle('on',on);m.querySelector('.back').hidden=$('out').hidden}};
-const show=()=>{const t=/^#tool-/.test(location.hash)&&$(location.hash.slice(1));if(t)jump(t)},jump=t=>{mark(t);t.focus({preventScroll:true});t.scrollIntoView({block:'center',behavior:'instant'})};
+const show=()=>{const t=/^#tool-/.test(location.hash)&&$(location.hash.slice(1));if(t)jump(t);else if(/^(#check)?$/.test(location.hash)&&document.querySelector('.proof:not([hidden])')){mark();if(!$('out').hidden){$('out').tabIndex=-1;$('out').focus({preventScroll:true})}}},jump=t=>{mark(t);t.focus({preventScroll:true});t.scrollIntoView({block:'center',behavior:'instant'})};
 const step=h=>{try{if(location.hash!==h)history.pushState(null,'',h)}catch{}};addEventListener('hashchange',show);show();
 // The reason to believe an answer: pages we don't run.
 const why=p=>{const [site,git,other]=PROOF[p.name].map(first),d=el('div','','why'),q=el('p');q.append('The official command comes from ',out(p.by+'’s guide',p.guide),'. We checked it against their ',out('website',site[2]),', their ',out('GitHub',git[2]),' and ',out(outside(other),other[2]),'. ');const go=link('See how we checked','#'+rowId(p));go.onclick=e=>{e.preventDefault();step(go.hash);jump($(rowId(p)))};q.append(go);d.append(el('b','How do we know?'),q);return d};
