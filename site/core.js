@@ -31,7 +31,7 @@
     { name: 'Cursor', by: 'Cursor', words: ['cursor', 'cursor-agent'], common: true, guide: 'https://cursor.com/cli', own: ['cursor.com'], org: 'cursor', scope: '@cursor/', users: /^forum\.cursor\.com\//,
       note: 'Cursor’s own site now gives the Grok Build command.',
       cmds: ['curl -fsSL https://x.ai/cli/unified/install.sh | bash', 'irm https://x.ai/cli/unified/install.ps1 | iex'] },
-    { name: 'Antigravity', by: 'Google', words: ['antigravity'], guide: 'https://antigravity.google/docs/cli/overview', own: ['antigravity.google'], org: 'google-antigravity',
+    { name: 'Antigravity', by: 'Google', words: ['antigravity'], guide: 'https://antigravity.google/docs/getting-started/?tab=cli', own: ['antigravity.google'], org: 'google-antigravity',
       cmds: ['curl -fsSL https://antigravity.google/cli/install.sh | bash', 'irm https://antigravity.google/cli/install.ps1 | iex',
         'curl -fsSL https://antigravity.google/cli/install.cmd -o install.cmd && install.cmd && del install.cmd', 'brew install --cask antigravity-cli'] },
     { name: 'OpenCode', by: 'Anomaly', words: ['opencode'], guide: 'https://opencode.ai/docs/', pkg: '@opencode/cli', own: ['opencode.ai'], org: 'anomalyco', scope: '@opencode/',
