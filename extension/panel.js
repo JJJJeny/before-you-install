@@ -46,7 +46,7 @@
         if (!await write(r.command || '')) { go.textContent = 'Your browser blocked that'; if (r.command && !b.querySelector('.c')) a.before(el('p', 'c', r.command)); return; }
         // The old warning would be confusing now, so say what the person has and what to do with it.
         box.className = 'p ok'; h.firstChild.replaceWith(icon('ok')); h.children[1].textContent = r.command ? 'You now have the official command' : 'Cleared';
-        b.replaceChildren(el('p', '', r.command ? `${phone() ? 'Send it to your computer, then paste it' : 'Paste it'} into ${/^(?:irm|&|powershell|winget)/i.test(r.command) ? 'PowerShell' : 'Terminal'} and press Enter.` : 'There’s nothing left to paste. You can close that page.'));
+        b.replaceChildren(el('p', '', r.command ? `${phone() ? 'Send it to your computer, then paste it' : 'Paste it'} into ${/^(?:irm|&|powershell|winget)/i.test(r.command) || r.win && !/\|\s*(?:ba|z)?sh\b/.test(r.command) ? 'PowerShell' : 'Terminal'} and press Enter.` : 'There’s nothing left to paste. You can close that page.'));
         if (r.command) b.append(el('p', 'c', r.command));
         // The button is gone, so keep the keyboard's place here.
         box.tabIndex = -1; box.focus({ preventScroll: true });

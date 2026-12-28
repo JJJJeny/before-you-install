@@ -8,7 +8,7 @@ const link=(t,u,c)=>{const a=el('a',t,c);a.href=u;return a};
 const add=link('Add to Chrome, free',STORE_URL||'#','btn');add.onclick=()=>tick('store');
 $('cta').append(...(STORE_URL?[add]:[]),el('span',STORE_URL?'It checks for you the moment you copy.':'Coming soon: a Chrome extension that checks for you the moment you copy.'));
 const os=/win/i.test(navigator.platform)?'win':'mac',byHand=t=>{const a=el('textarea');a.value=t||' ';document.body.append(a);a.select();const done=document.execCommand('copy');a.remove();return done},copy=t=>navigator.clipboard?navigator.clipboard.writeText(t).then(()=>true,()=>byHand(t)):Promise.resolve(byHand(t));
-const mount=(host,node)=>{const s=host.shadowRoot||host.attachShadow({mode:'open'}),st=el('style',BYIPanel.CSS.replace(/:host\{[^}]*\}/,':host{display:block}').replace(/animation:in[^}]*/,'').replace(/box-shadow:[^;]*;/,'')+'.p{border-radius:0}.ask .h{background:#1b1b1b;color:#ffce00}');s.replaceChildren(st,node)};
+const mount=(host,node)=>{const s=host.shadowRoot||host.attachShadow({mode:'open'}),st=el('style',BYIPanel.CSS.replace(/:host\{[^}]*\}/,':host{display:block}').replace(/animation:in[^}]*/,'').replace(/box-shadow:[^;]*;/,'')+'.p{border-radius:0}.ask .h{background:#1b1b1b;color:#ffce00}.os{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-top:14px}.os span{margin-right:4px}.os button{font:700 15px/1.2 Overpass,system-ui,sans-serif;min-height:44px;padding:9px 14px;border-radius:8px;border:2px solid light-dark(#8a877f,#8a877f);background:none;color:inherit;cursor:pointer}.os [aria-pressed=true]{border-color:currentColor;background:light-dark(#f3f1eb,#3a3e43)}.os [aria-pressed=true]::before{content:"✓ "/""}');s.replaceChildren(st,node)};
 mount($('pic'),BYIPanel.build(BYI.look('curl -fsSL https://claude-code-macos.com/install.sh | bash',{os:'mac'}),copy,null,'pasted'));$('pic').style.cssText='border-radius:12px;overflow:hidden;box-shadow:0 8px 30px rgba(20,15,0,.26)';
 $('date').textContent=BYI.CHECKED;
 // One row per tool: its official source, and where we checked that it is really theirs.
@@ -55,20 +55,28 @@ const tools=()=>{const d=el('div','','pick');for(const p of BYI.LIST){const b=el
 // Browsers without field-sizing need the height set by hand.
 const fit=()=>{$('x').hidden=!box.value;if(!CSS.supports('field-sizing','content')){box.style.height='';box.style.height=box.scrollHeight+'px'}};
 const reset=()=>{last='';ans();$('more').replaceChildren();$('rate').hidden=true};
+// A phone can't tell which computer the command is for. What was pasted gives a first guess, and the person can switch.
+let chosen;
+const guess=c=>!BYIPanel.phone()?os:/\b(?:irm|iwr|iex|powershell|pwsh|winget)\b|\.(?:ps1|cmd|bat)\b/i.test(c)?'win':chosen||'mac';
+const draw=(o,make)=>{const [box,r]=make(o),[,other]=make(o==='win'?'mac':'win'),a=box.querySelector('.a');
+if(BYIPanel.phone()&&a&&r.command&&other.command&&r.command!==other.command&&r.kind===other.kind){const d=el('div','','os');d.role='group';d.setAttribute('aria-label','Your computer');d.append(el('span','Your computer:'));
+for(const [k,t] of [['mac','Mac'],['win','Windows']]){const b=el('button',t);b.type='button';b.setAttribute('aria-pressed',k===o);b.onclick=()=>{if(k===o)return;chosen=k;draw(k,make);$('ans').firstChild.shadowRoot.querySelector('.os [aria-pressed=true]').focus({preventScroll:true})};d.append(b)}
+let c=box.querySelector('.b>.c');if(!c)a.before(c=el('p',r.command,'c'));c.before(d)}
+ans(box)};
 // how: 'paste', 'enter' and 'pick' are finished on purpose. 'type' may still be half a word, so without an answer it waits for a longer pause, and that one isn't counted.
 const check=how=>{clearTimeout(timer);clearTimeout(later);fit();const c=box.value.trim();if(!c)return reset();if(c===last&&how!=='enter')return;
-// Someone on a phone may be setting up a Windows computer. What they paste gives it away.
-const on=BYIPanel.phone()&&/\b(?:irm|iwr|iex|powershell|pwsh|winget)\b|\.(?:ps1|cmd|bat)\b/i.test(c)?'win':os,r=BYI.look(c,{os:on});
+const on=guess(c),r=BYI.look(c,{os:on});
 if(!r&&how==='type'){reset();later=setTimeout(()=>check('pause'),1200);return}
 last=c;$('more').replaceChildren();$('rate').hidden=true;
 if(r){const take=t=>copy(t).then(done=>{if(done&&WARN.includes(r.kind))once('helped',r.product?.name||'');return done});
-const box=BYIPanel.build(r,r.kind==='danger'?null:take,null,'pasted'),sure=r.product&&PROOF[r.product.name]&&!['addon','unknown'].includes(r.kind),a=box.querySelector('.a');
-if(sure&&a){[...a.children].find(x=>x.tagName==='A'&&/^Open /.test(x.textContent))?.remove();if(r.command&&!box.querySelector('.c'))a.before(el('p',r.command,'c'))}
-ans(box);if(sure)$('more').append(why(r.product));if(['unknown','unlisted','danger'].includes(r.kind))tools();if(WARN.includes(r.kind))$('more').append(link('Already ran it? Do this now','#ran','after'));ask();
+const sure=r.product&&PROOF[r.product.name]&&!['addon','unknown'].includes(r.kind);
+draw(on,o=>{const now={...BYI.look(c,{os:o}),win:o==='win'},box=BYIPanel.build(now,r.kind==='danger'?null:take,null,'pasted'),a=box.querySelector('.a');
+if(sure&&a){[...a.children].find(x=>x.tagName==='A'&&/^Open /.test(x.textContent))?.remove();if(now.command&&!box.querySelector('.c'))a.before(el('p',now.command,'c'))}
+return[box,now]});if(sure)$('more').append(why(r.product));if(['unknown','unlisted','danger'].includes(r.kind))tools();if(WARN.includes(r.kind))$('more').append(link('Already ran it? Do this now','#ran','after'));ask();
 if(how==='type')later=setTimeout(()=>count(c,r),2000);else count(c,r)}
 else{const install=/https?:\/\/|\b(npm|npx|pnpm|yarn|pip3?|pipx|uvx?|bunx?|brew|winget|choco|scoop|cargo|docker|claude mcp|install)\b/i.test(c),what=c.replace(/^\s*(sudo\s+)?\S+/,''),p=install&&BYI.LIST.find(p=>new RegExp('\\s'+p.name+'(@\\S+)?(\\s|$)','i').test(what));
 const word=/^[\w.-]+( [\w.-]+)?$/.test(c)&&!/^(sudo|rm|chmod|cd|git|curl|wget|sh|bash|python3?|node)\b/i.test(c);
-ans(BYIPanel.build(p?{...BYI.look(p.name,{os:on}),kind:'mention'}:{kind:install||word?'unlisted':'none',link:true},copy,null,'pasted'));if(!p)tools();if(install&&how!=='pause')count(c)}
+draw(on,o=>{const now=p?{...BYI.look(p.name,{os:o}),kind:'mention',win:o==='win'}:{kind:install||word?'unlisted':'none',link:true};return[BYIPanel.build(now,copy,null,'pasted'),now]});if(!p)tools();if(install&&how!=='pause')count(c)}
 const y=$('ans').getBoundingClientRect().top,b=$('check').querySelector('.box');if(!['type','pause'].includes(how)&&(y<0||y>innerHeight-220))(y<b.getBoundingClientRect().top?$('out'):b).scrollIntoView({block:'start'})};
 $('x').onclick=()=>{box.value='';check();box.focus()};
 box.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();check('enter')}});
