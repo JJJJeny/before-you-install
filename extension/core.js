@@ -362,7 +362,7 @@
 
   // Shared wording, so the extension and the website always say the same thing.
   function say(r) {
-    if (r.added) return { tone: 'stop', head: 'Something was added to this command', line: `It starts like the official ${r.product.name} command, but then it does something else. Don’t run it unless you know why.` };
+    if (r.added) return { tone: 'stop', head: 'Something was added to this command', line: `It starts like the official ${r.product.name} command, but the part below isn’t in it. Don’t run it unless you know what it does.` };
     if (r.report) return { tone: 'stop', head: 'Reported as fake', line: `${r.report.by} reported this address in ${r.report.date}. Don’t run or install anything from it.` };
     const n = r.product?.name, note = r.product?.note ? ' ' + r.product.note : '';
     return {
