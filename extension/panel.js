@@ -34,7 +34,7 @@
     if (['changed', 'name'].includes(r.kind) && r.command) { if (r.kind === 'changed') b.append(el('p', 'k', 'The guide says')); b.append(el('p', 'c', r.command)); }
     if (!['official', 'site', 'changed', 'name'].includes(r.kind) && (r.pasted || r.official)) {
       const d = el('dl');
-      if (r.pasted) d.append(el('dt', '', 'You ' + verb), el('dd', w.tone === 'stop' ? 'bad' : '', r.pasted));
+      if (r.pasted) d.append(el('dt', '', r.added ? 'Added' : 'You ' + verb), el('dd', w.tone === 'stop' ? 'bad' : '', r.pasted));
       if (r.official && !['changed', 'page', 'site', 'shared', 'addon'].includes(r.kind)) d.append(el('dt', '', 'Official'), el('dd', '', r.official));
       b.append(d);
     }

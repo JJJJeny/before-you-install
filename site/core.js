@@ -190,6 +190,64 @@
     return { script, opens };
   };
 
+  // Splits a line into its commands. Text inside quotes stays together.
+  const split = flow => {
+    const out = [''];
+    let q = '';
+    for (let i = 0; i < flow.length; i++) {
+      const c = flow[i];
+      if (q) { if (c === q) q = ''; out[out.length - 1] += c; }
+      else if (c === '"' || c === "'") { q = c; out[out.length - 1] += c; }
+      else if (/[;|\n]/.test(c) || c === '&' && (flow[i + 1] === '&' || flow[i - 1] === '&' || out[out.length - 1].trim())) out.push('');
+      else out[out.length - 1] += c;
+    }
+    return out.map(p => p.trim()).filter(Boolean);
+  };
+  // Finds anything put next to an official address or package that the official command doesn't need, such as "&& rm -rf ~".
+  // It lists what is normal (fetching, running what was fetched, starting the tool) and reports everything else.
+  const ENV = '(?:(?!BASH_ENV|ENV=|LD_|DYLD_|PATH=|PROMPT)\\w+=(?:"(?:[^"$`]|\\$\\w)*"|\'[^\']*\'|(?:[^\\s"\'$`]|\\$\\w)*)\\s+)*';
+  const SH = '(?:\\S*\\/)?(?:ba|z|da|k|fi)?sh', ARGS = '(?:\\s+["\']?[\\w.@=:/,+-]*["\']?)*';
+  const FETCH = /^(?:curl|wget|irm|iwr|invoke-restmethod|invoke-webrequest)(?:\.exe)?(?:\s+(?:-[fsSLOqv]+o?|-O-|-qO-|-o|-O|-uri|-outfile|-usebasicparsing|--(?:fail|silent|show-error|location|output|remote-name|quiet|compressed|tlsv1\.[23]|retry|proto|proto-default|progress-bar)|["']?=?https["']?|\d+))*(?:\s+["']?[^\s"'$`<>()-][^\s"'$`<>()]*["']?|\s+(?:-o|-O|--output|-outfile)\s+["']?[^\s"'`<>()]+["']?|\s+-(?:[fsSLOqv]+|usebasicparsing)|\s+>\s*["']?[^\s"'`<>()]+["']?|\s+2>&1|\s+-)*$/i;
+  const RUN = new RegExp(`^(?:sudo\\s+(?:-\\w+\\s+)*)?(?:env\\s+)?${ENV}(?:${SH}(?:\\s+-[elsux]+|\\s+--)*(?:\\s+-s${ARGS})?|iex|invoke-expression|tee(?:\\s+[\\w./~-]+)?)$`, 'i');
+  const INNER = new RegExp(`^(?:sudo\\s+(?:-\\w+\\s+)*)?(?:env\\s+)?${ENV}(?:${SH}(?:\\s+-c)?|eval|source|\\.|iex)\\s+FETCHED${ARGS}$`, 'i');
+  // Words around the command in a pasted message aren't commands.
+  const prose = c => (/^[A-Z-￿\d]/.test(c) || /[:.!?]$/.test(c)) && /\s|[　-￿]/.test(c) && !/[<>$`\*~\/]|\s-\w|^\w+-\w/.test(c)
+    && !/^(?:rmdir|rm|rd|ri|del|erase|format|mv|move|cp|copy|dd|kill|pkill|killall|shutdown|reboot|chmod|chown|mkfs|diskutil|launchctl|defaults|crontab|python3?|node|perl|ruby|php|sh|bash|zsh|cmd|osascript|open|start|sudo|git|nc|ssh|scp|curl|wget|iex|irm|iwr|saps|spps|reg|sc|net)/i.test(c);
+  const added = (flow, p, fine) => {
+    const ps = flow.match(/^(?:powershell|pwsh)(?:\.exe)?(?:\s+-(?!e(?:nc|c)?\b)\w+(?:\s+(?!-)[\w.]+)?)*?\s+(?:-c(?:ommand)?\s+)?(["'])(.*)\1$/i);
+    if (ps) flow = ps[2];
+    const saved = new Set(), name = s => s.replace(/^["']|["']$/g, '').replace(/^\.[\\/]/, '');
+    let bad = '';
+    flow = flow.replace(/&\s*\(\[scriptblock\]::create\(\((irm\s[^()]*)\)\)\)/ig, (m, x) => { if (!FETCH.test(x.trim())) bad ||= x; return 'iex FETCHED'; })
+      .replace(/(["']?)(?:\$\(|<\()\s*((?:curl|wget|irm|iwr)\s[^()]*)\)\1/ig, (m, q, x) => { if (!FETCH.test(x.trim())) bad ||= x; return 'FETCHED'; });
+    // A chat message can wrap only the download part in backticks.
+    flow = flow.replace(/^`([^`]*)`/, (m, x) => FETCH.test(x.trim()) ? x : m);
+    if (bad) return bad;
+    const known = p.cmds.concat(p.more || []).flatMap(c => split(norm(c)));
+    for (let part of split(flow)) {
+      // "Run this: curl ..." in a message, or RUN in a Dockerfile.
+      part = part.replace(/^(?:RUN\s+|[^"'$`]*[:：]\s*)(?=(?:curl|wget|irm|iwr|npm|npx|pnpm|bun|yarn|pip3?|uv|sudo)\s)/, '').replace(/\s#[^"'$`]*$/, '');
+      const c = part.replace(/^sudo\s+(?:-[EH]+\s+)?/i, '').replace(/^&\s*/, '');
+      if (/^#|^```\w*$/.test(c) || known.includes(norm(c)) || RUN.test(part) || INNER.test(part)) continue;
+      if (/^(?:curl|wget|irm|iwr|invoke-)/i.test(c) && FETCH.test(c)) {
+        for (const m of c.matchAll(/(?:-outfile|--output|\s-\w*o(?!utf)|\s>)\s*(["']?[^\s"']+["']?)/gi)) saved.add(name(m[1]));
+        for (const u of urls(c)) saved.add(u.pathname.split('/').pop());
+        continue;
+      }
+      if (/\$\(|`|<\(/.test(c)) return part;
+      const file = c.match(/^(?:(?:\S*\/)?(?:ba|z|da)?sh(?:\s+-[elsux]+)*\s+|chmod\s+[\w+=,]+\s+|rm\s+(?:-f\s+)?|del\s+|less\s+|cat\s+|open\s+)?(["']?[^\s"']+["']?)((?:\s+[\w.@=:/,+-]+)*)$/i);
+      if (file && saved.has(name(file[1])) && (!/^(?:rm|del|cat|less|open|chmod)\b/i.test(c) || !file[2].trim())) continue;
+      const pkgs = pkgsOf(c);
+      if (pkgs.length && !/--(?:userconfig|globalconfig|script-shell|node-options)/i.test(c)) { const x = pkgs.find(n => !fine(n)); if (x) return x; continue; }
+      if (/^claude\s+mcp\s+add\b/i.test(c) && !/\s--\s/.test(c)) continue;
+      const first = c.split(/\s/)[0].toLowerCase();
+      if (LIST.some(p => p.words.includes(first) || p.name.toLowerCase() === first) || /^(?:cd|mkdir|clear|exit|hash|which)\b[^<>]*$/i.test(c) || /^(?:echo|export)\s[^<>]*$/i.test(c) && !/^export\s+(?:BASH_ENV|LD_|DYLD_)/i.test(c) || /^(?:source|\.)\s+~\/\.\w+$/i.test(c)) continue;
+      if (prose(c)) continue;
+      return part;
+    }
+    return '';
+  };
+
   // Returns null when the text is not an install command worth mentioning.
   function compare(raw, { title = '', os = '' } = {}) {
     // Padding with spaces shouldn't push a command past the length limit.
@@ -226,10 +284,11 @@
     if (fake) return fake.p ? give(fake.p, { kind: 'different', pasted, report: fake.rep }) : { ...base, kind: 'different', pasted, report: fake.rep };
 
     const official = got.length && LIST.find(p => { const ok = p.cmds.flatMap(urls).map(u => u.host + u.pathname); return got.every(u => ok.includes(u.host + u.pathname.replace(/\/\d+\.\d+\.\d+(?=\/)/, ''))); });
-    if (official) return give(official, { kind: 'changed', pasted });
+    const plus = (p, more) => { const x = added(flow, p, n => mine(n) || quiet(n)); return give(p, x ? { kind: 'different', pasted: x.length > 90 ? x.slice(0, 90) + '…' : x, official: '', added: true } : more); };
+    if (official) return plus(official, { kind: 'changed', pasted });
     if (pkg && !got.length) {
       const real = LIST.find(p => p.cmds.some(c => pkgsOf(c).includes(pkg)));
-      if (real) return give(real, { kind: 'changed', pasted });
+      if (real) return plus(real, { kind: 'changed', pasted });
       if (quiet(pkg)) return null;
     }
     // Same package, but downloaded from somewhere other than the usual registry.
@@ -245,7 +304,7 @@
       if (p.common) return got.length ? reads(target + ' ' + got.map(u => u.typed).join(' '), p) : claims(pkg) === p;
       return has(target, p) || got.some(u => named(u.typed, p));
     }) || LIST.find(p => got.some(u => misspelt(u.typed.split(/[\/?#:]/)[0], p)));
-    if (like && got.length && got.every(u => u.protocol === 'https:' && (owns(like, u) || like.cmds.flatMap(urls).some(o => where(o) === where(u))))) return give(like, { kind: 'page', pasted });
+    if (like && got.length && got.every(u => u.protocol === 'https:' && (owns(like, u) || like.cmds.flatMap(urls).some(o => where(o) === where(u))))) return plus(like, { kind: 'page', pasted });
     const theirs = like?.org && got.length && got.every(u => u.protocol === 'https:' && ['github.com', 'raw.githubusercontent.com'].includes(u.host) && u.pathname.split('/')[1].toLowerCase() === like.org.toLowerCase());
     if (theirs) return null;
     if (like && !got.length && !poses(pkg, like)) return give(like, { kind: 'addon', pasted, official: '', command: '' });
@@ -301,6 +360,7 @@
 
   // Shared wording, so the extension and the website always say the same thing.
   function say(r) {
+    if (r.added) return { tone: 'stop', head: 'Something was added to this command', line: `It starts like the official ${r.product.name} command, but then it does something else. Don’t run it unless you know why.` };
     if (r.report) return { tone: 'stop', head: 'Reported as fake', line: `A ${r.report.by} report from ${r.report.date} names this address. Don’t run or install anything from it.` };
     const n = r.product?.name, note = r.product?.note ? ' ' + r.product.note : '';
     return {
