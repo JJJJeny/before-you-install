@@ -306,19 +306,22 @@
     if (r.report) return { tone: 'stop', head: 'Reported as fake', line: `${r.report.by} reported this address in ${r.report.date}. Don’t run or install anything from it.` };
     const n = r.product?.name, note = r.product?.note ? ' ' + r.product.note : '';
     return {
-      official: { tone: 'ok', head: `This is the official ${n} command`, line: `It matches ${r.product?.by}’s own instructions word for word.${r.also ? ` ${r.also} now installs this way too.` : ''}` },
-      different: { tone: 'stop', head: `This isn’t the official ${n} command`, line: `It uses the ${n} name but comes from somewhere else. Don’t run it.${note}` },
+      official: { tone: 'ok', head: `This is the official ${n} command`, line: `It matches ${r.product?.by}’s guide word for word.${r.also ? ` ${r.also} now installs this way too.` : ''}` },
+      different: { tone: 'stop', head: `This isn’t the official ${n} command`, line: `Don’t run it. It uses the name but comes from somewhere else.${note}` },
       danger: { tone: 'stop', head: 'Don’t run this', line: `${r.why} No real website needs you to do that.` },
-      changed: { tone: 'ask', head: 'Close, but not the same', line: `The ${/^[\w-]+\.[\w.-]+/.test(r.pasted) ? 'address' : 'package'} is ${r.product?.by}’s. The rest isn’t the same as the guide, which is normal if you chose a version or an extra option.` },
-      page: { tone: 'ask', head: 'Right site, wrong address', line: `It uses ${r.pasted}, but not the address in ${r.product?.by}’s guide.${note || ' It could be a typo or a different page.'}` },
-      addon: { tone: 'ask', head: `This isn’t ${n} itself`, line: `It uses the ${n} name, so it may be someone else’s add-on. Check who made it first.` },
-      site: { tone: 'ok', head: `This address is ${r.product?.by}’s`, line: `${r.pasted} is on our list for ${r.product?.by}. If you copy a command there, paste it here too.` },
-      shared: { tone: 'ask', head: 'Anyone can publish here', line: `The site is ${r.product?.by}’s, but a page like this is made by one of its users. Don’t run a command from it.` },
+      changed: { tone: 'ask', head: `It’s ${r.product?.by}’s, with something changed`, line: 'It isn’t word for word what their guide says. That’s normal if you chose a version or an option.' },
+      page: { tone: 'ask', head: 'Right site, wrong address', line: `${r.pasted} is ${r.product?.by}’s, but their guide uses another address.${note || ' It could be a typo, so use the official command.'}` },
+      addon: { tone: 'ask', head: `This isn’t ${n} itself`, line: 'It has the name in it, so it may be someone’s add-on. Check who made it before you install it.' },
+      site: { tone: 'ok', head: `This is ${r.product?.by}’s real site`, line: 'Copied a command there? Paste that here too.' },
+      shared: { tone: 'ask', head: 'Don’t run commands from this page', line: `The site is ${r.product?.by}’s, but one of its users made this page.` },
       lookalike: { tone: 'stop', head: `Don’t trust this ${n} address`, line: `It borrows the name, but the real one is ${r.official}. Don’t install anything from it.` },
-      name: { tone: 'ok', head: `Here’s the official ${n} command`, line: `It comes from ${r.product?.by}’s own instructions.${note}` },
-      fork: { tone: 'ask', head: `This GitHub page isn’t ${r.product?.by}’s`, line: 'It may be a copy or someone else’s add-on. Check who made it first.' },
+      name: { tone: 'ok', head: `Here’s the official ${n} command`, line: `It comes from ${r.product?.by}’s guide.${note}` },
+      fork: { tone: 'ask', head: `This GitHub page isn’t ${r.product?.by}’s`, line: 'Someone else runs it. It could be a copy or an add-on, so check who made it first.' },
       unlisted: { tone: 'ask', head: 'We don’t know this one', line: 'It could be fine or fake. Find the maker’s own site before you run anything.' },
-      unknown: { tone: 'ask', head: 'We don’t know this one', line: r.mirror ? `It installs ${n}, but downloads it from ${r.pasted}.` : n ? `This page mentions ${n}, but the command downloads from ${r.pasted}.` : `It downloads from ${r.pasted} and runs right away.` }
+      unknown: { tone: 'ask', head: 'We don’t know this one', line: `${r.mirror ? `It installs ${n}, but downloads it from ${r.pasted}.` : n ? `This page mentions ${n}, but the command downloads from ${r.pasted}.` : `It downloads from ${r.pasted} and runs right away.`} Find the same command on the maker’s own site first.` },
+      // Only the website uses these two, when there's nothing to compare.
+      mention: { tone: 'ask', head: `Not an official ${n} command we know`, line: 'It could be fine or fake. The official one is safer.' },
+      none: { tone: 'ask', head: 'We can’t check this', line: 'We only check install commands, links and tool names. This may still be unsafe to run.' }
     }[r.kind];
   }
   root.BYI = { compare, link, look, say, LIST, REPORTS, CHECKED };

@@ -8,13 +8,12 @@ const link=(t,u,c)=>{const a=el('a',t,c);a.href=u;return a};
 const add=link('Add to Chrome, free',STORE_URL||'#','btn');add.onclick=()=>tick('store');
 if(STORE_URL)$('cta').append(add);
 const os=/win/i.test(navigator.platform)?'win':'mac',byHand=t=>{const a=el('textarea');a.value=t||' ';document.body.append(a);a.select();const done=document.execCommand('copy');a.remove();return done},copy=t=>navigator.clipboard?navigator.clipboard.writeText(t).then(()=>true,()=>byHand(t)):Promise.resolve(byHand(t));
-const mount=(host,node)=>{const s=host.shadowRoot||host.attachShadow({mode:'open'}),st=el('style',BYIPanel.CSS.replace(/:host\{[^}]*\}/,':host{display:block}').replace(/animation:in[^}]*/,'').replace(/box-shadow:[^;]*;/,'border:1px solid #dcdad3;'));s.replaceChildren(st,node)};
+const mount=(host,node)=>{const s=host.shadowRoot||host.attachShadow({mode:'open'}),st=el('style',BYIPanel.CSS.replace(/:host\{[^}]*\}/,':host{display:block}').replace(/animation:in[^}]*/,'').replace(/box-shadow:[^;]*;/,'border:1px solid light-dark(#dcdad3,#4a4c50);'));s.replaceChildren(st,node)};
 $('date').textContent=BYI.CHECKED;
 const rich=t=>{const p=el('dd');let i=0;for(const m of t.matchAll(/\[([^\]]+)\]\((https:\/\/(?:[^()\s]|\([^()\s]*\))+)\)/g)){p.append(t.slice(i,m.index));const a=link(m[1],m[2]);a.target='_blank';a.rel='noopener noreferrer';p.append(a);i=m.index+m[0].length}p.append(t.slice(i));return p};
 for(const p of BYI.LIST){const d=el('details'),s=el('summary'),src=/https?:/.test(p.cmds[0])?p.cmds[0].match(/https?:\/\/([^\s"')|]+)/)[1]:p.pkg+' on npm';s.append(el('b',p.name),el('span',src));
 const l=el('dl');PROOF[p.name].forEach((t,i)=>l.append(el('dt',['Their website','Their GitHub','Someone else'][i]),rich(t)));const g=link('Open '+p.by+'’s guide',p.guide);g.target='_blank';g.rel='noopener noreferrer';const q=el('p');q.append(g);d.append(s,l,q);$('list').append(d)}
-const ans=n=>{const h=el('div');$('ans').replaceChildren(...(n?[h]:[]));if(n)n.className==='note'?h.append(n):mount(h,n)};
-const note=t=>ans(el('p',t,'note'));
+const ans=n=>{const h=el('div');$('ans').replaceChildren(...(n?[h]:[]));if(n)mount(h,n)};
 $('names').textContent=BYI.LIST.map(p=>p.name).join(', ')+'.';
 const WARN=['different','danger','lookalike'];
 // Counts results only: the tool's name and the kind of answer. What was pasted never leaves the page.
@@ -50,10 +49,11 @@ const r=BYI.look(c,{os});
 if(!r&&how==='type'){reset();later=setTimeout(()=>check('pause'),1200);return}
 last=c;$('more').replaceChildren();$('rate').hidden=true;
 if(r){const take=t=>copy(t).then(done=>{if(done&&WARN.includes(r.kind))once('helped',r.product?.name||'');return done});
-ans(BYIPanel.build(r,r.kind==='danger'?null:take,null,'pasted'));if(WARN.includes(r.kind))$('more').append(link('Already ran it? Do this now','#ran'));else if(['unknown','unlisted'].includes(r.kind))tools();ask();
+ans(BYIPanel.build(r,r.kind==='danger'?null:take,null,'pasted'));if(['unknown','unlisted','danger'].includes(r.kind))tools();if(WARN.includes(r.kind))$('more').append(link('Already ran it? Do this now','#ran','after'));ask();
 if(how==='type')later=setTimeout(()=>count(c,r),2000);else count(c,r)}
-else if(/https?:\/\/|\b(npm|npx|pnpm|yarn|pip3?|pipx|uvx?|bunx?|brew|winget|choco|scoop|cargo|docker|claude mcp|install)\b/i.test(c)){const what=c.replace(/^\s*(sudo\s+)?\S+/,''),p=BYI.LIST.find(p=>new RegExp('\\s'+p.name+'(@\\S+)?(\\s|$)','i').test(what));note(p?`This mentions ${p.name}, but it isn’t an official command we know. Pick ${p.name} below to get that one.`:'This isn’t one of the tools we know, so we can’t say if it’s real.');tools();if(how!=='pause')count(c)}
-else{note(/^[\w.-]+( [\w.-]+)?$/.test(c)?'We don’t know this one.':'This doesn’t look like a command or a link.');tools()}
+else{const install=/https?:\/\/|\b(npm|npx|pnpm|yarn|pip3?|pipx|uvx?|bunx?|brew|winget|choco|scoop|cargo|docker|claude mcp|install)\b/i.test(c),what=c.replace(/^\s*(sudo\s+)?\S+/,''),p=install&&BYI.LIST.find(p=>new RegExp('\\s'+p.name+'(@\\S+)?(\\s|$)','i').test(what));
+const word=/^[\w.-]+( [\w.-]+)?$/.test(c)&&!/^(sudo|rm|chmod|cd|git|curl|wget|sh|bash|python3?|node)\b/i.test(c);
+ans(BYIPanel.build(p?{...BYI.look(p.name,{os}),kind:'mention'}:{kind:install||word?'unlisted':'none',link:true},copy,null,'pasted'));if(!p)tools();if(install&&how!=='pause')count(c)}
 const y=$('ans').getBoundingClientRect();if(!['type','pause'].includes(how)&&(y.top<80||y.top>innerHeight-220))$('check').querySelector('.box').scrollIntoView({block:'start'})};
 $('x').onclick=()=>{box.value='';check();box.focus()};
 box.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();check('enter')}});

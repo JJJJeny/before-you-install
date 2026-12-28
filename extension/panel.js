@@ -53,7 +53,7 @@
       const shop = r.kind === 'addon' && /^(?:@[\w.-]+\/)?[\w.-]+$/.test(r.pasted) ? (/\b(?:pip3?|pipx|uv|uvx)\b/i.test(r.text) ? ['PyPI', 'https://pypi.org/project/'] : /\bcargo\b/i.test(r.text) ? ['crates.io', 'https://crates.io/crates/'] : ['npm', 'https://www.npmjs.com/package/']) : null;
       if (r.report) { const g = el('a', '', 'Read the report'); g.href = r.report.url; g.target = '_blank'; g.rel = 'noopener noreferrer'; a.append(g); }
       else if (r.product) { const g = el('a', '', shop ? `See who made it on ${shop[0]}` : `Open ${r.product.by}’s guide`); g.href = shop ? shop[1] + r.pasted : r.product.guide; g.target = '_blank'; g.rel = 'noopener noreferrer'; a.append(g); }
-      if (a.children.length) b.append(a); if (r.kind !== 'unlisted' && !a.children.length || r.report && !r.product) b.append(el('p', '', r.link || r.report ? 'Find the maker’s website yourself, not through an ad or a link someone sent you.' : 'Look for the same address on the maker’s own website before you run it.')), b.lastChild.style.marginTop = '12px';
+      if (a.children.length) b.append(a); if (r.report && !r.product) b.append(el('p', '', 'Find the maker’s website yourself, not through an ad or a link someone sent you.')), b.lastChild.style.marginTop = '12px';
     }
     box.append(h, b);
     return box;
