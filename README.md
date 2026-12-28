@@ -6,7 +6,7 @@ Checks that a copied install command is the official one. It knows 14 tools, suc
 
 ![A page shows the official command, but its Copy button copies a different one. The extension warns that it isn't the official Claude Code command.](docs/screenshot.png)
 
-The check compares text with a list that was checked by hand on December 26 and 27, 2026. It also warns about 112 addresses that nine security reports name as fake, and links to the report. Addresses a report only suspects, and real websites that were broken into, are left out. It uses no AI. What you copy stays in your browser.
+The check compares text with a list that was checked by hand on December 26 and 27, 2026. It also warns about 130 addresses that fifteen security reports name as fake, and links to the report. Addresses a report only suspects, and real websites that were broken into, are left out. It uses no AI. What you copy stays in your browser.
 
 **Found a wrong answer, or an official command that changed?** Open an issue with the tool's name and a link to the maker's own page. If your address is on the list of reported fakes by mistake, open an issue too.
 
@@ -14,7 +14,7 @@ The check compares text with a list that was checked by hand on December 26 and 
 
 Nothing here is minified. It uses no libraries and needs no build step.
 
-**Start with `verify.html`.** Double-click it. It shows every official command next to the maker's guide, runs 668 checks and lets you try to fool it.
+**Start with `verify.html`.** Double-click it. It shows every official command next to the maker's guide, runs 706 checks and lets you try to fool it.
 
 | File | What it does |
 | --- | --- |
@@ -27,7 +27,7 @@ Nothing here is minified. It uses no libraries and needs no build step.
 | `extension/welcome.*` | The page that opens once after installing. |
 | `extension/manifest.json` | What the extension is allowed to do. |
 | `site/proof.js` | Why we believe each source is the maker's, with links. |
-| `tests.js` | The 668 cases: official commands, reported fakes, tricks and everyday input. |
+| `tests.js` | The 706 cases: official commands, reported fakes, tricks and everyday input. |
 | `deploy/` | Puts the website and its public counter on Cloudflare. |
 | `site/`, `privacy/` | The website and the privacy policy. |
 
