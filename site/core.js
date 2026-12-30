@@ -418,7 +418,7 @@
   const LURE_CN = /(?<!不要|不用|不需要|无需|無需|不必|别|別|勿)(?:关闭|关掉|關閉|關掉|停用|禁用|退出|卸载|卸載)[^，。,.\n]{0,8}(?:杀毒|殺毒|防毒|杀软|防火墙|防火牆|安全软件|安全軟體|安全中心)/;
 
   const lures = raw => { const t = raw.replace(/\s+/g, ' '); return LURE.test(t) || LURE_CN.test(t); };
-  const LURED = { kind: 'danger', extra: false, why: 'The text with it tells you to turn off your protection first.' };
+  const LURED = { kind: 'danger', lure: true, extra: false, pasted: '', official: '' };
 
   // Someone copied the words around an official command too. This only changes the wording of a mild answer, never a warning,
   // and only plain words count: no options, addresses, symbols or names of programs.
@@ -470,6 +470,7 @@
     if (r.mirror && r.kind === 'different') return { tone: 'stop', head: 'Right name, wrong source', line: `It asks for ${r.product.name} but downloads it from ${r.pasted}. Don’t run it unless that is your company’s own source.` };
     if (r.posted) return { tone: 'stop', head: `This isn’t the official ${r.product.name} command`, line: `Don’t run it. The site is ${r.product.by}’s, but anyone can post there.` };
     if (r.away) return { tone: 'ask', head: 'This link can lead somewhere else', line: `It starts on ${r.product.by}’s site, but it carries another address that it may send you to.` };
+    if (r.lure) return { tone: 'stop', head: 'Don’t turn off your protection', line: `Text that asks for that is often a trick. ${r.command ? 'Leave it on and use only the official command.' : 'Don’t run the command that came with it.'}` };
     if (r.extra) return { tone: 'ask', head: 'You copied some extra text', line: 'Here’s the official command by itself. Use this one.' };
     if (r.before) return { tone: 'ask', head: `This is ${n}’s older address`, line: `It’s still ${n}’s, but their guide now uses the command below.` };
     if (r.older) return { tone: 'ask', head: `This installs an older ${n}`, line: `The same npm account publishes it, but ${n}’s guide now uses the command below.` };

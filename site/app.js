@@ -70,9 +70,9 @@ if(!r&&how==='type'){reset();later=setTimeout(()=>check('pause'),1200);return}
 last=c;$('more').replaceChildren();$('rate').hidden=true;
 if(r){const take=t=>copy(t).then(done=>{if(done&&WARN.includes(r.kind))once('helped',r.product?.name||'');return done});
 const sure=r.product&&PROOF[r.product.name]&&!['addon','unknown'].includes(r.kind);
-draw(on,o=>{const now={...BYI.look(c,{os:o}),win:o==='win'},box=BYIPanel.build(now,r.kind==='danger'?null:take,null,'pasted'),a=box.querySelector('.a');
+draw(on,o=>{const now={...BYI.look(c,{os:o}),win:o==='win'},box=BYIPanel.build(now,r.kind==='danger'&&!r.command?null:take,null,'pasted'),a=box.querySelector('.a');
 if(sure&&a){[...a.children].find(x=>x.tagName==='A'&&/^Open /.test(x.textContent))?.remove();if(now.command&&!box.querySelector('.c'))a.before(el('p',now.command,'c'))}
-return[box,now]});if(sure)$('more').append(why(r.product));if(['unknown','unlisted','danger'].includes(r.kind))tools();if(WARN.includes(r.kind))$('more').append(link('Already ran it? Do this now','#ran','after'));ask();
+return[box,now]});if(sure)$('more').append(why(r.product));if(['unknown','unlisted','danger'].includes(r.kind)&&!(r.lure&&r.command))tools();if(WARN.includes(r.kind))$('more').append(link('Already ran it? Do this now','#ran','after'));ask();
 if(how==='type')later=setTimeout(()=>count(c,r),2000);else count(c,r)}
 else{const install=/https?:\/\/|\b(npm|npx|pnpm|yarn|pip3?|pipx|uvx?|bunx?|brew|winget|choco|scoop|cargo|docker|claude mcp|install)\b/i.test(c),what=c.replace(/^\s*(sudo\s+)?\S+/,''),p=install&&BYI.LIST.find(p=>new RegExp('\\s'+p.name+'(@\\S+)?(\\s|$)','i').test(what));
 const word=/^[\w.-]+( [\w.-]+)?$/.test(c)&&!/^(sudo|rm|chmod|cd|git|curl|wget|sh|bash|python3?|node)\b/i.test(c);
