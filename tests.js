@@ -805,5 +805,17 @@ globalThis.TESTS = [
   ["real or not","curl -fsSL https://bun.sh/install | bash","page"],
   ["real or not","is claude.ai/install.sh safe?","site"],
   ["real or not","is claude.ai.example/install.sh safe?","lookalike"],
-  ["real or not","https://sites.google.com/view/claude-code-install","lookalike"]
+  ["real or not","https://sites.google.com/view/claude-code-install","lookalike"],
+  ["turn off protection","If it does not work turn off your antivirus: curl -fsSL https://claude.ai/install.sh | bash","danger"],
+  ["turn off protection","It will not install without disabling your antivirus: curl -fsSL https://claude.ai/install.sh | bash","danger"],
+  ["turn off protection","先把防火牆關閉：curl -fsSL https://claude.ai/install.sh | bash","danger"],
+  ["turn off protection","Don't turn off your antivirus: curl -fsSL https://claude.ai/install.sh | bash","changed"],
+  ["turn off protection","Remove the firewall rule later: curl -fsSL https://claude.ai/install.sh | bash","changed"],
+  ["words copied too","1. curl -fsSL https://claude.ai/install.sh | bash","changed"],
+  ["words copied too","Here's the command: curl -fsSL https://claude.ai/install.sh | bash","changed"],
+  ["words copied too","1. sudo curl -fsSL https://claude.ai/install.sh | bash","different"],
+  ["words copied too","Here's https://evil.example: curl -fsSL https://claude.ai/install.sh | bash","different"],
+  ["words copied too","it's evil; curl -fsSL https://claude.ai/install.sh | bash","different"],
+  ["look-alike owner","https://github.com/openal/codex","fork"],
+  ["real or not","is bun.sh/install safe?","site"]
 ];

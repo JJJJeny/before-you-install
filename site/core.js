@@ -150,9 +150,11 @@
   };
   const has = (text, p) => p.words.some(w => new RegExp('(^|[^a-z])' + w + '([^a-z]|$)', 'i').test(text));
   // Anyone can write in a maker's GitHub issues, pull requests and discussions. Attackers have posted fake fixes there.
+  // OWN_NAMES are real, unrelated accounts.
   // Homebrevv with two v's looks like Homebrew. The same goes for rn and m, 0 and o, or 1, i and l.
   const drawn = w => plain(w).replace(/i/g, 'l');
-  const posesAs = u => { const who = /^(?:raw\.githubusercontent|github)\.com$/.test(u.host) && u.pathname.split('/')[1].toLowerCase(); return who && LIST.find(p => p.org && who !== p.org.toLowerCase() && drawn(who) === drawn(p.org)); };
+  const OWN_NAMES = ['openal', 'github1'];
+  const posesAs = u => { const who = /^(?:raw\.githubusercontent|github)\.com$/.test(u.host) && u.pathname.split('/')[1].toLowerCase(); return who && !OWN_NAMES.includes(who) && LIST.find(p => p.org && who !== p.org.toLowerCase() && drawn(who) === drawn(p.org)); };
   const POSTS = /^github\.com\/(?:[\w.-]+\/[\w.-]+\/(?:issues|pulls?|discussions|wiki|commits?)|orgs\/[\w.-]+\/discussions|copilot\/(?:share|c))(?:\/|$)/i;
   // GitHub also shows commits from other people's copies under the maker's own name, when the address has a commit code.
   const COPY = /^(?:raw\.githubusercontent\.com\/[\w.-]+\/[\w.-]+\/|github\.com\/[\w.-]+\/[\w.-]+\/(?:raw|blob|tree|archive)\/)(?:[0-9a-f]{7,40}(?=[\/.]|$)|refs\/pull\/)/i;
@@ -413,10 +415,11 @@
   }
 
   // Words next to a command that tell people to switch off their protection first. "You don't need to turn it off" is fine.
-  const GUARD = '(?:anti[- ]?virus|virus (?:protection|scanner)|(?:windows |microsoft )?defender|real[- ]time protection|smart ?screen|gatekeeper|firewall|security (?:software|settings|tools?|protection))', OFF = '(?:turn(?:ing)? off|switch(?:ing)? off|disabl(?:e|ing)|deactivat(?:e|ing)|paus(?:e|ing)|stop(?:ping)?|clos(?:e|ing)|quit(?:ting)?|uninstall(?:ing)?|remov(?:e|ing))';
-  const LURE = new RegExp(`(?<!\\b(?:don['’]?t|do not|never|not|no need to|without|not to|need to not)(?: \\w+){0,3} )\\b(?:${OFF}\\b(?: \\w+){0,3} ${GUARD}|turn (?:your |the )?${GUARD} off)\\b`, 'i');
-  const LURE_CN = /(?<!不要|不用|不需要|无需|無需|不必|别|別|勿)(?:关闭|关掉|關閉|關掉|停用|禁用|退出|卸载|卸載)[^，。,.\n]{0,8}(?:杀毒|殺毒|防毒|杀软|防火墙|防火牆|安全软件|安全軟體|安全中心)/;
-
+  const GUARD = '(?:anti[- ]?virus|virus (?:protection|scanner)|(?:windows |microsoft )?defender|real[- ]time protection|smart ?screen|gatekeeper|firewall|security (?:software|tools?|protection))(?! (?:rules?|windows?|page|tab)\\b)';
+  const OFF = '(?:turn(?:ing)? off|switch(?:ing)? off|disabl(?:e|ing)|deactivat(?:e|ing)|paus(?:e|ing)|stop(?:ping)?|clos(?:e|ing)|quit(?:ting)?|uninstall(?:ing)?|remov(?:e|ing))', ANY = '(?: (?:your|the|any|all|my|other|existing|windows|mac|macos|system|temporarily))*';
+  const LURE = new RegExp(`(?<!\\b(?:don['’]?t|do not|never|not to|(?:no|not|don['’]?t) need to|(?:not|don['’]?t) have to) )\\b(?:${OFF}${ANY} ${GUARD}|(?:turn|switch)${ANY} ${GUARD} off|${GUARD} (?:must|should|has to|needs to) be (?:turned |switched )?(?:off|disabled|paused|stopped))\\b`, 'i');
+  const SHUT = '(?:关闭|关掉|關閉|關掉|停用|禁用|退出|卸载|卸載)', SHIELD = '(?:杀毒|殺毒|防毒|杀软|防火墙|防火牆|安全软件|安全軟體|安全中心|360)';
+  const LURE_CN = new RegExp(`(?<!不要|不用|不需要|无需|無需|不必|别|別|勿)(?:${SHUT}[^，。,.\\n]{0,8}${SHIELD}|(?:把|将|將)[^，。,.\\n]{0,6}${SHIELD}[^，。,.\\n]{0,4}${SHUT})`);
   const lures = raw => { const t = raw.replace(/\s+/g, ' '); return LURE.test(t) || LURE_CN.test(t); };
   const LURED = { kind: 'danger', lure: true, extra: false, pasted: '', official: '' };
 
@@ -425,6 +428,12 @@
   function compare(raw, o) {
     const r = judge(raw, o);
     if (r && ['changed', 'page', 'addon', 'unknown'].includes(r.kind) && lures(raw)) return { ...r, ...LURED };
+    // A number, a bullet or "First," in front of an official command, as in a list of steps.
+    const step = (raw || '').trim(), one = step.replace(/^(?:\d{1,2}[.)]|[-*•]|(?:first|then|next),)\s+/i, ''), whole = one !== step && judge(one, o);
+    if (whole?.kind === 'official') return { ...whole, kind: 'changed', extra: true, text: raw };
+    // The apostrophe in "Here's the command" would otherwise count as an open quote.
+    const word = r?.added && raw.replace(/(?<=[a-z])'(?=(?:s|t|re|ll|ve|d|m)\b)/gi, '’');
+    if (word && word !== raw && judge(word, o)?.kind === 'changed') return extra(word) || r;
     return r?.kind === 'changed' && extra(raw) || r;
   }
   function extra(raw, r = judge(raw)) {
@@ -451,7 +460,7 @@
     if (raw && raw.length <= 6000) raw = raw.trim().replace(/^(`{1,3})(?:[\w-]*\r?\n)?([^`]+)\1$/, '$2').trim();
     const r = compare(raw, o) || link(raw, o) || asked(raw, o) || older(raw, o) || (raw && raw.length <= 6000 && /\b(?:brew|winget)\s/i.test(raw) ? extra(raw) : null);
     if (r || !raw || raw.length > 6000) return r;
-    const busy = /[|;&`$\\]|(?<![\w.])(?:sudo|git|sh|bash|zsh|powershell|cmd|npm|npx|pip3?|brew|winget|install|chmod|rm|mv|python3?|node)\s/i.test(raw);
+    const busy = /[|;&`$\\]|(?<![\w./])(?:sudo|git|sh|bash|zsh|powershell|cmd|npm|npx|pip3?|brew|winget|install|chmod|rm|mv|python3?|node)\s/i.test(raw);
     // Only the download half of an official command.
     const half = FETCH.test(raw) && LIST.find(p => urls(raw).length && urls(raw).every(u => p.cmds.flatMap(urls).some(o => o.host + o.pathname === u.host + u.pathname)));
     if (half) return { kind: 'changed', inside: [], text: raw, pasted: urls(raw)[0].host, official: '', product: half, command: forOS(half, o?.os) };
