@@ -4,6 +4,7 @@
   // Every command below was copied from the maker's own guide, website or GitHub on those dates.
   // own: the maker's domains. An address there that isn't listed is "right site, wrong address", never "not official".
   // base: not an AI tool, but AI tools often ask for it.
+  // old: the npm package of an earlier version, from the same npm account as the current one.
   // org: the maker's GitHub. scope and side: their other real packages, which the checker stays quiet about.
   // users: addresses on the maker's site where anyone can publish a page. Scammers use these for fake guides.
   // skip: real things from other makers that share the name. common: the name is also an everyday word.
@@ -35,7 +36,7 @@
       cmds: ['curl -fsSL https://antigravity.google/cli/install.sh | bash', 'irm https://antigravity.google/cli/install.ps1 | iex',
         'curl -fsSL https://antigravity.google/cli/install.cmd -o install.cmd && install.cmd && del install.cmd', 'brew install --cask antigravity-cli'] },
     { name: 'OpenCode', by: 'Anomaly', words: ['opencode'], guide: 'https://opencode.ai/docs/', pkg: '@opencode/cli', own: ['opencode.ai'], org: 'anomalyco', scope: '@opencode/',
-      side: ['opencode-ai', '@opencode-ai/sdk', '@opencode-ai/plugin', 'anomalyco/tap/opencode'], users: /^opencode\.ai\/s\//,
+      old: 'opencode-ai', side: ['opencode-ai', '@opencode-ai/sdk', '@opencode-ai/plugin', 'anomalyco/tap/opencode'], users: /^opencode\.ai\/s\//,
       cmds: ['curl -fsSL https://opencode.ai/v2/install | bash', 'brew install anomalyco/tap/opencode-v2', 'brew install opencode', 'brew install --cask opencode-desktop'],
       more: ['bun install -g --trust @opencode/cli', 'pnpm add -g --allow-build=@opencode/cli @opencode/cli', 'yarn global add @opencode/cli'] },
     { name: 'Notion MCP', by: 'Notion', words: ['notion'], guide: 'https://developers.notion.com/docs/get-started-with-mcp', own: ['notion.com', 'notion.so', 'notion.site'], org: 'makenotion', scope: '@notionhq/', users: /^(?:[\w-]+\.notion\.site|(?:www\.)?notion\.so\/.|(?:www\.)?notion\.com\/(?:templates|marketplace)\/.)/,
@@ -280,7 +281,8 @@
 
   const cask = c => norm(c).replace(/ --cask\b/, '');
   // Returns null when the text is not an install command worth mentioning.
-  function compare(raw, { title = '', os = '' } = {}) {
+  const PROGRAM = /(?:^|\s)(?:sudo|doas|su|env|exec|eval|source|sh|bash|zsh|fish|cmd|powershell|pwsh|iex|irm|iwr|start|open|curl|wget|npm|npx|pnpm|yarn|bunx?|pip3?|pipx|uvx?|brew|winget|choco|scoop|cargo|docker|git|ssh|python3?|node|deno|ruby|perl|php|osascript|mshta|rm|mv|cp|dd|kill|killall|chmod|chown|alias|export|unset|nohup|reboot|shutdown)(?=\s|$)/i;
+  function judge(raw, { title = '', os = '' } = {}) {
     // Padding with spaces shouldn't push a command past the length limit.
     raw = raw && raw.length < 1e5 ? raw.replace(/[^\S\r\n]{9,}/g, ' ').replace(/[\r\n]{9,}/g, '\n') : '';
     if (!raw || raw.length > 6000) return null;
@@ -296,7 +298,6 @@
     const pkg = pkgs.find(n => !mine(n) && !quiet(n) && claims(n)) || pkgs.find(mine) || pkgs[0];
     const pasted = got.length ? [...new Set(got.map(where))].join(', ') : pkg || '';
     if (exact >= 0) return give(LIST[exact], { kind: 'official', pasted, official: pasted, also: LIST.find((p, i) => i !== exact && NORMED[i].includes(text))?.name });
-
     const steps = twoSteps(flow);
     const runs = /\|\s*(?:(?:sudo|env|command|exec|nohup)\s+|-\S+\s+|\w+=(?:"[^"]*"|'[^']*'|[^\s"']*)\s+)*(?:\S*\/)?(?:ba|z|da|k|fi)?sh\b|\b(?:ba|z)?sh\s+-c\b|\b(?:ba|z)?sh\s+<\(|(?:\b(?:eval|source)|(?:^|\s)\.)\s+["']?(?:\$\(|<\()\s*(?:curl|wget)\b|\biex\b(?!\s+-S)|invoke-expression|\[scriptblock\]::create|\bmshta\b|\bmsiexec\b[^|;&]*https?:|\|\s*(?:cmd|source)\b|\|\s*(?:\S*\/)?(?:python[\d.]*|node|perl|ruby|php|osascript)\b(?!\s+(?:-\S+\s+)*-\w*[cemnpr]\b)|\|\s*python.*\bexec\(|\bexec\(.*(?:urlopen|b64decode)/i.test(all)
       || steps.script;
@@ -400,13 +401,32 @@
     return p ? { kind: 'name', inside: [], text: raw, pasted: '', official: '', product: p, command: forOS(p, os) } : null;
   }
 
+  // Someone copied the words around an official command too. This only changes the wording of a mild answer, never a warning,
+  // and only plain words count: no options, addresses, symbols or names of programs.
+  function compare(raw, o) {
+    const r = judge(raw, o);
+    if (r?.kind !== 'changed' || /[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/.test(raw)) return r;
+    const last = lines(raw).map(norm).at(-1) || '';
+    for (const [i, l] of NORMED.entries()) for (const [j, c] of l.entries()) {
+      if (last !== c && !/[:：]\s*$/.test(last.endsWith(c) ? last.slice(0, -c.length) : '')) continue;
+      const around = [...raw.split(/\r\n?|\n/).filter(l => l.trim()).slice(0, -1), last.slice(0, -c.length)].filter(l => l.trim());
+      if (around.length && around.every(l => /^\s*[\p{L}\p{N}\s.,:：'’()!?，。！？、（）]+$/u.test(l) && !PROGRAM.test(l))) return { ...r, extra: true, product: LIST[i], command: LIST[i].cmds[j] };
+    }
+    return r;
+  }
+
+  // The maker's own package of an earlier version. Only a plain install of exactly that package counts.
+  const older = (raw, o) => {
+    const name = raw?.trim().match(/^(?:(?:npm|pnpm|bun) (?:i|install|add)|yarn global add)(?: (?:-g|--global))? ([\w-]+)(?:@[\w.-]+)?(?: (?:-g|--global))?$/)?.[1], p = name && LIST.find(p => p.old === name);
+    return p ? { kind: 'page', older: true, inside: [], text: raw, pasted: name, official: '', product: p, command: forOS(p, o?.os) } : null;
+  };
   const PLAIN = 'is are this that the it site website page link address safe real official legit from at on here for and or please visit see'.split(' ');
   // People also paste a whole message with an address in it. The most worrying address decides the answer,
   // and a good address says nothing good about a command around it.
   function look(raw, o) {
     // Commands copied from Markdown or a chat often keep their backticks.
     if (raw && raw.length <= 6000) raw = raw.trim().replace(/^(`{1,3})(?:[\w-]*\r?\n)?([^`]+)\1$/, '$2').trim();
-    const r = compare(raw, o) || link(raw, o) || asked(raw, o);
+    const r = compare(raw, o) || link(raw, o) || asked(raw, o) || older(raw, o);
     if (r || !raw || raw.length > 6000) return r;
     const busy = /[|;&`$\\]|\b(?:sudo|git|sh|bash|zsh|powershell|cmd|npm|npx|pip3?|brew|winget|install|chmod|rm|mv|python3?|node)\s/i.test(raw);
     // Only the download half of an official command.
@@ -426,6 +446,8 @@
     if (r.mirror && r.kind === 'different') return { tone: 'stop', head: 'Right name, wrong source', line: `It asks for ${r.product.name} but downloads it from ${r.pasted}. Don’t run it unless that is your company’s own source.` };
     if (r.posted) return { tone: 'stop', head: `This isn’t the official ${r.product.name} command`, line: `Don’t run it. The site is ${r.product.by}’s, but anyone can post there.` };
     if (r.away) return { tone: 'ask', head: 'This link can lead somewhere else', line: `It starts on ${r.product.by}’s site, but it carries another address that it may send you to.` };
+    if (r.extra) return { tone: 'ask', head: 'You copied some extra text', line: 'Here’s the official command by itself. Use this one.' };
+    if (r.older) return { tone: 'ask', head: `This installs an older ${r.product.name}`, line: `The same npm account publishes it, but ${r.product.name}’s guide now uses the command below.` };
     if (r.copy) return { tone: 'ask', head: 'This may be someone else’s copy', line: `GitHub can show other people’s changes under ${r.product.by}’s name when the address has a commit code. Use the official command.` };
     if (r.plain) return { tone: 'ask', head: 'Right address, but not a safe connection', line: 'It uses http, so someone on the same network could swap the file. The official command uses https.' };
     if (r.report) return { tone: 'stop', head: 'Reported as fake', line: `${r.report.by} reported this address in ${r.report.date}. Don’t run or install anything from it.` };
