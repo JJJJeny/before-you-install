@@ -5,6 +5,7 @@
   // own: the maker's domains. An address there that isn't listed is "right site, wrong address", never "not official".
   // base: not an AI tool, but AI tools often ask for it.
   // old: the npm package of an earlier version, from the same npm account as the current one.
+  // before: a command that was in the guide earlier and still gives the maker's own file.
   // org: the maker's GitHub. scope and side: their other real packages, which the checker stays quiet about.
   // users: addresses on the maker's site where anyone can publish a page. Scammers use these for fake guides.
   // skip: real things from other makers that share the name. common: the name is also an everyday word.
@@ -49,7 +50,7 @@
     { name: 'uv', base: true, by: 'Astral', words: ['astral'], guide: 'https://docs.astral.sh/uv/getting-started/installation/', own: ['astral.sh'], org: 'astral-sh',
       cmds: ['curl -LsSf https://astral.sh/uv/install.sh | sh', 'wget -qO- https://astral.sh/uv/install.sh | sh', 'powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"',
         'pip install uv', 'pipx install uv', 'brew install uv', 'winget install --id=astral-sh.uv -e'] },
-    { name: 'Bun', base: true, by: 'Bun', words: ['bun'], guide: 'https://bun.com/docs/installation', own: ['bun.com', 'bun.sh'], org: 'oven-sh',
+    { name: 'Bun', base: true, by: 'Bun', words: ['bun'], guide: 'https://bun.com/docs/installation', own: ['bun.com', 'bun.sh'], org: 'oven-sh', before: 'curl -fsSL https://bun.sh/install | bash',
       cmds: ['curl -fsSL https://bun.com/install | bash', 'powershell -c "irm bun.sh/install.ps1|iex"', 'npm install -g bun'] },
     { name: 'Rust', base: true, by: 'Rust', words: ['rustup'], guide: 'https://rustup.rs', own: ['rustup.rs', 'rust-lang.org'], users: /^(?:users|internals|play)\.rust-lang\.org\//, org: 'rust-lang',
       cmds: ["curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"] }
@@ -149,6 +150,9 @@
   };
   const has = (text, p) => p.words.some(w => new RegExp('(^|[^a-z])' + w + '([^a-z]|$)', 'i').test(text));
   // Anyone can write in a maker's GitHub issues, pull requests and discussions. Attackers have posted fake fixes there.
+  // Homebrevv with two v's looks like Homebrew. The same goes for rn and m, 0 and o, or 1, i and l.
+  const drawn = w => plain(w).replace(/i/g, 'l');
+  const posesAs = u => { const who = /^(?:raw\.githubusercontent|github)\.com$/.test(u.host) && u.pathname.split('/')[1].toLowerCase(); return who && LIST.find(p => p.org && who !== p.org.toLowerCase() && drawn(who) === drawn(p.org)); };
   const POSTS = /^github\.com\/(?:[\w.-]+\/[\w.-]+\/(?:issues|pulls?|discussions|wiki|commits?)|orgs\/[\w.-]+\/discussions|copilot\/(?:share|c))(?:\/|$)/i;
   // GitHub also shows commits from other people's copies under the maker's own name, when the address has a commit code.
   const COPY = /^(?:raw\.githubusercontent\.com\/[\w.-]+\/[\w.-]+\/|github\.com\/[\w.-]+\/[\w.-]+\/(?:raw|blob|tree|archive)\/)(?:[0-9a-f]{7,40}(?=[\/.]|$)|refs\/pull\/)/i;
@@ -281,7 +285,7 @@
 
   const cask = c => norm(c).replace(/ --cask\b/, '');
   // Returns null when the text is not an install command worth mentioning.
-  const PROGRAM = /(?:^|\s)(?:sudo|doas|su|env|exec|eval|source|sh|bash|zsh|fish|cmd|powershell|pwsh|iex|irm|iwr|start|open|curl|wget|npm|npx|pnpm|yarn|bunx?|pip3?|pipx|uvx?|brew|winget|choco|scoop|cargo|docker|git|ssh|python3?|node|deno|ruby|perl|php|osascript|mshta|rm|mv|cp|dd|kill|killall|chmod|chown|alias|export|unset|nohup|reboot|shutdown)(?=\s|$)/i;
+  const PROGRAM = /(?:^|\s)(?:sudo|doas|su|env|exec|eval|source|sh|bash|zsh|fish|cmd|powershell|pwsh|iex|irm|iwr|start|open|curl|wget|npm|npx|pnpm|yarn|bunx?|pip3?|pipx|uvx?|brew|winget|choco|scoop|cargo|docker|git|ssh|python3?|node|deno|ruby|perl|php|osascript|mshta|apt|apt-get|dnf|yum|pacman|diskutil|del|format|defaults|csrutil|spctl|launchctl|rm|mv|cp|dd|kill|killall|chmod|chown|alias|export|unset|nohup|reboot|shutdown)(?=\s|$)/i;
   function judge(raw, { title = '', os = '' } = {}) {
     // Padding with spaces shouldn't push a command past the length limit.
     raw = raw && raw.length < 1e5 ? raw.replace(/[^\S\r\n]{9,}/g, ' ').replace(/[\r\n]{9,}/g, '\n') : '';
@@ -356,9 +360,11 @@
       if (p.common) return got.length ? reads(target + ' ' + got.map(u => u.typed).join(' '), p) : claims(pkg) === p;
       return has(target, p) || got.some(u => named(u.typed, p));
     }) || LIST.find(p => got.some(u => misspelt(u.typed.split(/[\/?#:]/)[0], p)));
+    const twin = got.map(posesAs).find(Boolean);
+    if (twin) return give(twin, { kind: 'different', pasted });
     if (like && got.some(u => like.users?.test(u.host + u.pathname))) return give(like, { kind: 'different', pasted, posted: true });
     if (like && got.some(u => like.org && u.pathname.split('/')[1].toLowerCase() === like.org.toLowerCase() && COPY.test(u.host + u.pathname))) return give(like, { kind: 'page', pasted, copy: true });
-    if (like && got.length && got.every(u => u.protocol === 'https:' && (owns(like, u) || like.cmds.flatMap(urls).some(o => where(o) === where(u))))) return plus(like, { kind: 'page', pasted });
+    if (like && got.length && got.every(u => u.protocol === 'https:' && (owns(like, u) || like.cmds.flatMap(urls).some(o => where(o) === where(u))))) return plus(like, { kind: 'page', pasted, before: like.before === text });
     const theirs = like?.org && got.length && got.every(u => u.protocol === 'https:' && ['github.com', 'raw.githubusercontent.com'].includes(u.host) && u.pathname.split('/')[1].toLowerCase() === like.org.toLowerCase());
     if (theirs) return null;
     if (like && !got.length && !poses(pkg, like)) return give(like, { kind: 'addon', pasted, official: '', command: '' });
@@ -381,6 +387,8 @@
     const fake = reported(u);
     if (fake) return { ...give(fake.p, 'lookalike'), report: fake.rep };
     if (u.host === 'github.com') {
+      const twin = posesAs(u);
+      if (twin) return { ...give(twin, 'lookalike'), official: 'github.com/' + twin.org };
       const p = LIST.find(p => p.org?.toLowerCase() === first || p.pages?.test(u.host + u.pathname));
       if (p) return give(p, POSTS.test(u.host + u.pathname) || COPY.test(u.host + u.pathname) ? 'shared' : 'site');
       const q = LIST.find(p => !p.skip?.test(u.host + u.pathname) && (p.common ? reads(u.pathname, p) : has(u.pathname, p)));
@@ -388,6 +396,9 @@
     }
     const p = LIST.find(p => owns(p, u));
     if (p) return p.users?.test(u.host + u.pathname) ? give(p, 'shared') : AWAY(u) ? { ...give(p, 'shared'), away: true } : give(p, u.protocol === 'https:' ? 'site' : 'unlisted');
+    // Anyone can make a page on Google Sites, so the name is in the path instead of the host.
+    const page = u.host === 'sites.google.com' && LIST.find(p => u.pathname.split('/').some(w => reads(w, p)));
+    if (page) return give(page, 'lookalike');
     if (known(u.host)) return give(null, 'unlisted');
     const q = LIST.find(p => !p.skip?.test(u.host + u.pathname) && (p.common ? reads(typed, p) : named(typed, p))) || LIST.find(p => misspelt(typed.split(':')[0], p));
     return give(q || null, q ? 'lookalike' : 'unlisted');
@@ -401,18 +412,30 @@
     return p ? { kind: 'name', inside: [], text: raw, pasted: '', official: '', product: p, command: forOS(p, os) } : null;
   }
 
+  // Words next to a command that tell people to switch off their protection first. "You don't need to turn it off" is fine.
+  const GUARD = '(?:anti[- ]?virus|virus (?:protection|scanner)|(?:windows |microsoft )?defender|real[- ]time protection|smart ?screen|gatekeeper|firewall|security (?:software|settings|tools?|protection))', OFF = '(?:turn(?:ing)? off|switch(?:ing)? off|disabl(?:e|ing)|deactivat(?:e|ing)|paus(?:e|ing)|stop(?:ping)?|clos(?:e|ing)|quit(?:ting)?|uninstall(?:ing)?|remov(?:e|ing))';
+  const LURE = new RegExp(`(?<!\\b(?:don['’]?t|do not|never|not|no need to|without|not to|need to not)(?: \\w+){0,3} )\\b(?:${OFF}\\b(?: \\w+){0,3} ${GUARD}|turn (?:your |the )?${GUARD} off)\\b`, 'i');
+  const LURE_CN = /(?<!不要|不用|不需要|无需|無需|不必|别|別|勿)(?:关闭|关掉|關閉|關掉|停用|禁用|退出|卸载|卸載)[^，。,.\n]{0,8}(?:杀毒|殺毒|防毒|杀软|防火墙|防火牆|安全软件|安全軟體|安全中心)/;
+
+  const lures = raw => { const t = raw.replace(/\s+/g, ' '); return LURE.test(t) || LURE_CN.test(t); };
+  const LURED = { kind: 'danger', extra: false, why: 'The text with it tells you to turn off your protection first.' };
+
   // Someone copied the words around an official command too. This only changes the wording of a mild answer, never a warning,
   // and only plain words count: no options, addresses, symbols or names of programs.
   function compare(raw, o) {
     const r = judge(raw, o);
-    if (r?.kind !== 'changed' || /[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/.test(raw)) return r;
+    if (r && ['changed', 'page', 'addon', 'unknown'].includes(r.kind) && lures(raw)) return { ...r, ...LURED };
+    return r?.kind === 'changed' && extra(raw) || r;
+  }
+  function extra(raw, r = judge(raw)) {
+    if (/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/.test(raw)) return null;
     const last = lines(raw).map(norm).at(-1) || '';
     for (const [i, l] of NORMED.entries()) for (const [j, c] of l.entries()) {
-      if (last !== c && !/[:：]\s*$/.test(last.endsWith(c) ? last.slice(0, -c.length) : '')) continue;
+      if (last !== c && !/(?:[:：]|^\d{1,2}[.)])\s*$/.test(last.endsWith(c) ? last.slice(0, -c.length) : '')) continue;
       const around = [...raw.split(/\r\n?|\n/).filter(l => l.trim()).slice(0, -1), last.slice(0, -c.length)].filter(l => l.trim());
-      if (around.length && around.every(l => /^\s*[\p{L}\p{N}\s.,:：'’()!?，。！？、（）]+$/u.test(l) && !PROGRAM.test(l))) return { ...r, extra: true, product: LIST[i], command: LIST[i].cmds[j] };
+      if (around.length && around.every(l => /^\s*(?:[\p{L}\p{N}\s.,:：'’()!?，。！？、（）]|(?<=\p{L})-(?=\p{L}))+$/u.test(l) && !PROGRAM.test(l))) return { kind: 'changed', inside: [], text: raw, pasted: '', official: '', ...r, extra: true, product: LIST[i], command: LIST[i].cmds[j], ...(lures(raw) && LURED) };
     }
-    return r;
+    return null;
   }
 
   // The maker's own package of an earlier version. Only a plain install of exactly that package counts.
@@ -426,9 +449,9 @@
   function look(raw, o) {
     // Commands copied from Markdown or a chat often keep their backticks.
     if (raw && raw.length <= 6000) raw = raw.trim().replace(/^(`{1,3})(?:[\w-]*\r?\n)?([^`]+)\1$/, '$2').trim();
-    const r = compare(raw, o) || link(raw, o) || asked(raw, o) || older(raw, o);
+    const r = compare(raw, o) || link(raw, o) || asked(raw, o) || older(raw, o) || (raw && raw.length <= 6000 && /\b(?:brew|winget)\s/i.test(raw) ? extra(raw) : null);
     if (r || !raw || raw.length > 6000) return r;
-    const busy = /[|;&`$\\]|\b(?:sudo|git|sh|bash|zsh|powershell|cmd|npm|npx|pip3?|brew|winget|install|chmod|rm|mv|python3?|node)\s/i.test(raw);
+    const busy = /[|;&`$\\]|(?<![\w.])(?:sudo|git|sh|bash|zsh|powershell|cmd|npm|npx|pip3?|brew|winget|install|chmod|rm|mv|python3?|node)\s/i.test(raw);
     // Only the download half of an official command.
     const half = FETCH.test(raw) && LIST.find(p => urls(raw).length && urls(raw).every(u => p.cmds.flatMap(urls).some(o => o.host + o.pathname === u.host + u.pathname)));
     if (half) return { kind: 'changed', inside: [], text: raw, pasted: urls(raw)[0].host, official: '', product: half, command: forOS(half, o?.os) };
@@ -442,16 +465,17 @@
 
   // Shared wording, so the extension and the website always say the same thing.
   function say(r) {
+    const n = r.product?.name, note = r.product?.note ? ' ' + r.product.note : '';
     if (r.added) return { tone: 'stop', head: 'Something was added to this command', line: `It starts like the official ${r.product.name} command, but the part below isn’t in it. Don’t run it unless you know what it does.` };
     if (r.mirror && r.kind === 'different') return { tone: 'stop', head: 'Right name, wrong source', line: `It asks for ${r.product.name} but downloads it from ${r.pasted}. Don’t run it unless that is your company’s own source.` };
     if (r.posted) return { tone: 'stop', head: `This isn’t the official ${r.product.name} command`, line: `Don’t run it. The site is ${r.product.by}’s, but anyone can post there.` };
     if (r.away) return { tone: 'ask', head: 'This link can lead somewhere else', line: `It starts on ${r.product.by}’s site, but it carries another address that it may send you to.` };
     if (r.extra) return { tone: 'ask', head: 'You copied some extra text', line: 'Here’s the official command by itself. Use this one.' };
-    if (r.older) return { tone: 'ask', head: `This installs an older ${r.product.name}`, line: `The same npm account publishes it, but ${r.product.name}’s guide now uses the command below.` };
+    if (r.before) return { tone: 'ask', head: `This is ${n}’s older address`, line: `It’s still ${n}’s, but their guide now uses the command below.` };
+    if (r.older) return { tone: 'ask', head: `This installs an older ${n}`, line: `The same npm account publishes it, but ${n}’s guide now uses the command below.` };
     if (r.copy) return { tone: 'ask', head: 'This may be someone else’s copy', line: `GitHub can show other people’s changes under ${r.product.by}’s name when the address has a commit code. Use the official command.` };
     if (r.plain) return { tone: 'ask', head: 'Right address, but not a safe connection', line: 'It uses http, so someone on the same network could swap the file. The official command uses https.' };
     if (r.report) return { tone: 'stop', head: 'Reported as fake', line: `${r.report.by} reported this address in ${r.report.date}. Don’t run or install anything from it.` };
-    const n = r.product?.name, note = r.product?.note ? ' ' + r.product.note : '';
     return {
       official: { tone: 'ok', head: `This is the official ${n} command`, line: `It matches ${r.product?.by}’s guide word for word.${r.also ? ` ${r.also} now installs this way too.` : ''}` },
       different: { tone: 'stop', head: `This isn’t the official ${n} command`, line: `Don’t run it. It uses the name but comes from somewhere else.${note}` },
